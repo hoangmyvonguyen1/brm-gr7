@@ -36,7 +36,7 @@ begin
   end if;
 
   if v_status = 'completed' then
-    if v_reason not in ('skipped','completed') or v_total is null or v_total < 10
+    if v_reason is null or v_reason not in ('skipped','completed') or coalesce((p_payload->>'playback_error')::boolean, false) or v_total is null or v_total < 10
        or v_voluntary is null or v_voluntary < 0
        or v_voluntary > greatest(v_total - 10, 0) + 0.1
        or v_duration is null or abs(v_duration - 40) > 0.25 then
