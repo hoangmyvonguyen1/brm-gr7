@@ -24,7 +24,7 @@ This branch implements the server-side assignment and playback-based measurement
    - `REPLACE_WITH_SUPABASE_ANON_OR_PUBLISHABLE_KEY` with the project's anon/publishable key.
 4. Only use the public anon/publishable key in the browser. **Never put the service_role/secret key in frontend code.**
 5. The database function `assign_experiment_participant` allocates participants using randomly shuffled blocks of 8 or 12, with equal numbers of G1–G4 per block. A transaction-scoped advisory lock serializes allocation. An existing Participant ID always returns its original assignment and session.
-6. `save_experiment_session` stores the session and survey answers. Direct table access is denied to anon/authenticated roles; browser writes go through the database function.
+6. `save_experiment_session` stores the session and survey answers, rejects completed records with missing/invalid playback metrics, and refuses to overwrite completed sessions. Direct table access is denied to anon/authenticated roles; browser writes go through the database function.
 
 ## Stimulus files
 
