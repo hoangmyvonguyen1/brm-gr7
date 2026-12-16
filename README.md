@@ -50,7 +50,7 @@ All four experimental ads are configured to be exactly **40 seconds**. The playe
 - Voluntary Viewing accumulates only the playback-progress portion after the 10-second threshold.
 - Seeking and playback-rate changes are blocked/reset; native controls are not exposed.
 - A participant who leaves before the 10-second threshold has an incomplete exposure and a null Voluntary Viewing value, not zero.
-- If the ad is interrupted after the threshold but before skip/end, the session is marked incomplete; the observed partial time is retained but should not be treated as a valid completed DV.
+- After Skip unlocks, tapping Skip, swiping past the ad, or choosing to continue to the questionnaire is recorded as an active skip. If the tab is hidden or the page is closed before the ad ends, the session is marked incomplete; any observed partial time is retained but should not be treated as a valid completed DV.
 
 The player samples actual media-time progress rather than wall-clock time. Browser-based measures are still client-reported and should be validated in a supervised pilot across target devices/browsers.
 
