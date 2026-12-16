@@ -42,7 +42,7 @@ All four experimental ads are configured to be exactly **40 seconds**. The playe
 
 ## Voluntary Viewing measurement
 
-- The ad is muted and inline-autoplayed when its card enters view. If browser autoplay is blocked, the participant must tap to start.
+- The experimental ad preserves audio by default. If browser autoplay with audio is blocked, the participant must tap to start; the 10-second counter starts only after actual playback begins. Change `AD_MUTED` only if the approved protocol explicitly requires muted ads. Organic clips are muted.
 - Feed scrolling is locked during the mandatory period.
 - Mandatory exposure is 10 seconds of accumulated `video.currentTime` progress while the video is playing and the page is visible.
 - Buffering and paused playback are excluded; the video pauses and the session is interrupted when the tab becomes hidden.
