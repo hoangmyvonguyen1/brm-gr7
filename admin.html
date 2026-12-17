@@ -21,10 +21,10 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
 </section>
 </main>
 <script type="module">
-const URL="https://vktsrszqjtiwjovvokxn.supabase.co";
+const SUPABASE_URL="https://vktsrszqjtiwjovvokxn.supabase.co";
 const KEY="sb_publishable_tyDlRyNpE8w-Ponkd2KZMg_O-Hr9gKo";
 const {createClient}=await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm");
-const sb=createClient(URL,KEY);
+const sb=createClient(SUPABASE_URL,KEY);
 const $=id=>document.getElementById(id);let environment="production",summary=null,records=[];
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function csv(rows){const cols=["participant_id","group","status","exposure_met","finished_at","answers"];return [cols.join(","),...rows.map(r=>cols.map(k=>'"'+String(k==="answers"?JSON.stringify(r[k]??[]):r[k]??"").replaceAll('"','""')+'"').join(","))].join("\r\n")}
@@ -47,6 +47,6 @@ $("send").onclick=async()=>{const email=$("email").value.trim().toLowerCase();$(
 $("refresh").onclick=()=>load().catch(e=>alert(e.message));
 $("logout").onclick=()=>sb.auth.signOut();
 document.querySelectorAll("[data-env]").forEach(b=>b.onclick=()=>{environment=b.dataset.env;document.querySelectorAll("[data-env]").forEach(x=>x.classList.toggle("active",x===b));load().catch(e=>alert(e.message))});
-$("export").onclick=()=>{const blob=new Blob(["\ufeff"+csv(records)],{type:"text/csv;charset=utf-8"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="BRM-GR7-"+environment+"-data.csv";a.click();URL.revokeObjectURL(a.href)};
+$("export").onclick=()=>{const blob=new Blob(["\ufeff"+csv(records)],{type:"text/csv;charset=utf-8"});const downloadUrl=window.URL.createObjectURL(blob);const a=document.createElement("a");a.href=downloadUrl;a.download="BRM-GR7-"+environment+"-data.csv";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>window.URL.revokeObjectURL(downloadUrl),1000)};
 const {data:{session}}=await sb.auth.getSession();await authChanged(session);sb.auth.onAuthStateChange((_event,s)=>authChanged(s));
 </script></body></html>
