@@ -43,7 +43,7 @@ async function load(){
 async function authChanged(session){if(!session){$("dashboard").classList.add("hidden");$("login").classList.remove("hidden");return}
  $("login").classList.add("hidden");$("dashboard").classList.remove("hidden");$("who").textContent=session.user.email;
  try{await load()}catch(e){$("rows").innerHTML='<p class="error">Không tải được dữ liệu: '+esc(e.message)+' · Kiểm tra migration Admin đã được chạy trong Supabase chưa.</p>'}}
-$("send").onclick=async()=>{const email=$("email").value.trim().toLowerCase();$("loginMsg").textContent="Đang gửi…";const {error}=await sb.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname}});$("loginMsg").textContent=error?error.message:"Đã gửi link đăng nhập. Kiểm tra hộp thư và thư rác."};
+$("send").onclick=async()=>{const email=$("email").value.trim().toLowerCase();$("loginMsg").textContent="Đang gửi…";const {error}=await sb.auth.signInWithOtp({email,options:{emailRedirectTo:"https://brm-gr7-git-feature-randomization-voluntary-viewing-mimi-c8a6.vercel.app/admin.html"}});$("loginMsg").textContent=error?error.message:"Đã gửi link đăng nhập. Kiểm tra hộp thư và thư rác."};
 $("refresh").onclick=()=>load().catch(e=>alert(e.message));
 $("logout").onclick=()=>sb.auth.signOut();
 document.querySelectorAll("[data-env]").forEach(b=>b.onclick=()=>{environment=b.dataset.env;document.querySelectorAll("[data-env]").forEach(x=>x.classList.toggle("active",x===b));load().catch(e=>alert(e.message))});
