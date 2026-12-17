@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BRM GR7 · Admin dữ liệu</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0b0d;--panel:#17171b;--line:#303039;--muted:#a5a5b1;--accent:#fe2c55}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f7f7fa;font:15px/1.5 Inter,system-ui,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:28px 18px 60px}h1{margin:0 0 5px;font-size:28px}p{color:var(--muted)}.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;margin:16px 0}
+input,button,select{font:inherit;border-radius:10px;padding:12px;border:1px solid var(--line);background:#101014;color:#fff}input{width:min(100%,380px)}button{background:var(--accent);border:0;font-weight:750;cursor:pointer}button.secondary{background:#303039}.muted{color:var(--muted)}.hidden{display:none!important}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.metric{background:#101014;border:1px solid var(--line);padding:15px;border-radius:12px}.metric strong{display:block;font-size:28px}.metric span{font-size:12px;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line)}th{color:var(--muted)}.bar{height:10px;background:#303039;border-radius:10px;overflow:hidden;margin-top:10px}.bar i{display:block;height:100%;background:var(--accent);width:0}.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.tabs{display:flex;gap:8px;flex-wrap:wrap}.tabs button{background:#303039}.tabs button.active{background:var(--accent)}.error{color:#ff9eaf}.tag{font-size:11px;border:1px solid #555;padding:3px 7px;border-radius:20px;color:#ddd}
+@media(max-width:700px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}table{display:block;overflow-x:auto}}
+</style></head><body><main>
+<div class="row"><div><div class="muted">BRM · GR 7</div><h1>Quản trị dữ liệu nghiên cứu</h1><p>Theo dõi phân nhóm, tiến độ khảo sát và dữ liệu đã lưu.</p></div><span class="tag">Chỉ dành cho quản trị viên</span></div>
+<section class="panel" id="login"><h2>Đăng nhập Admin</h2><p>Nhập email được cấp quyền. Hệ thống gửi liên kết đăng nhập một lần qua email.</p><input id="email" type="email" value="hoangmyvonguyen1@gmail.com" autocomplete="email"><button id="send">Gửi link đăng nhập</button><p id="loginMsg" class="muted"></p></section>
+<section id="dashboard" class="hidden">
+<div class="panel"><div class="row"><div><h2>Tổng quan thu thập</h2><p id="who"></p></div><div class="row"><button class="secondary" id="refresh">Làm mới</button><button class="secondary" id="logout">Đăng xuất</button></div></div>
+<div class="grid" id="metrics"></div><div class="bar"><i id="progress"></i></div><p id="progressText"></p></div>
+<div class="panel"><h2>Phân bổ theo nhóm</h2><div id="groupTables"></div></div>
+<div class="panel"><div class="row"><div><h2>Danh sách phiên</h2><p>Dashboard chỉ hiển thị mã ẩn danh và trạng thái; file CSV có kèm câu trả lời.</p></div><div class="tabs"><button class="active" data-env="production">Dữ liệu chính thức</button><button data-env="test">Dữ liệu test</button></div></div>
+<div class="row" style="margin:14px 0"><span id="listLabel" class="muted"></span><button id="export">Xuất CSV</button></div><div id="rows"></div></div>
+</section>
+</main>
+<script type="module">
+const URL="https://vktsrszqjtiwjovvokxn.supabase.co";
+const KEY="sb_publishable_tyDlRyNpE8w-Ponkd2KZMg_O-Hr9gKo";
+const {createClient}=await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm");
+const sb=createClient(URL,KEY);
+const $=id=>document.getElementById(id);let environment="production",summary=null,records=[];
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function csv(rows){const cols=["participant_id","group","status","exposure_met","finished_at","answers"];return [cols.join(","),...rows.map(r=>cols.map(k=>'"'+String(k==="answers"?JSON.stringify(r[k]??[]):r[k]??"").replaceAll('"','""')+'"').join(","))].join("\r\n")}
+async function load(){
+ const {data:s,error:e}=await sb.rpc("admin_dashboard_summary");if(e)throw e;summary=s;
+ const {data:d,error:er}=await sb.rpc("admin_participant_rows",{p_environment:environment});if(er)throw er;records=d||[];
+ const prod=summary.production||[],test=summary.test||[];
+ const sum=a=>a.reduce((n,x)=>n+Number(x.completed||0),0);
+ const p=sum(prod),t=sum(test),assigned=prod.reduce((n,x)=>n+Number(x.assigned||0),0);
+ $("metrics").innerHTML='<div class="metric"><strong>'+p+' / 260</strong><span>Hoàn thành hợp lệ · chính thức</span></div><div class="metric"><strong>'+assigned+'</strong><span>Đã được phân nhóm · chính thức</span></div><div class="metric"><strong>'+t+'</strong><span>Hoàn thành · môi trường test</span></div><div class="metric"><strong>'+Math.max(0,260-p)+'</strong><span>Còn thiếu để đạt mục tiêu</span></div>';
+ $("progress").style.width=Math.min(100,p/260*100)+'%';$("progressText").textContent='Tiến độ mẫu chính thức: '+p+'/260 ('+(p/260*100).toFixed(1)+'%). Chỉ tính phiên completed có đủ exposure và câu trả lời được lưu.';
+ $("groupTables").innerHTML=['Dữ liệu chính thức','Dữ liệu test'].map((title,i)=>{const arr=i?test:prod;return '<h3>'+title+'</h3><table><thead><tr><th>Nhóm</th><th>Đã phân</th><th>Đang làm</th><th>Hoàn thành hợp lệ</th></tr></thead><tbody>'+arr.map(x=>'<tr><td>'+esc(x.group)+'</td><td>'+x.assigned+'</td><td>'+x.in_progress+'</td><td>'+x.completed+'</td></tr>').join('')+'</tbody></table>'}).join('');
+ $("listLabel").textContent=(environment==="test"?"Test":"Chính thức")+" · "+records.length+" phiên";
+ $("rows").innerHTML='<table><thead><tr><th>Mã ẩn danh</th><th>Nhóm</th><th>Trạng thái</th><th>Đủ 10 giây</th><th>Hoàn tất lúc</th></tr></thead><tbody>'+records.map(r=>'<tr><td>'+esc(r.participant_id)+'</td><td>'+esc(r.group)+'</td><td>'+esc(r.status)+'</td><td>'+(r.exposure_met?'Có':'Chưa')+'</td><td>'+esc(r.finished_at?new Date(r.finished_at).toLocaleString('vi-VN'):'—')+'</td></tr>').join('')+'</tbody></table>';
+}
+async function authChanged(session){if(!session){$("dashboard").classList.add("hidden");$("login").classList.remove("hidden");return}
+ $("login").classList.add("hidden");$("dashboard").classList.remove("hidden");$("who").textContent=session.user.email;
+ try{await load()}catch(e){$("rows").innerHTML='<p class="error">Không tải được dữ liệu: '+esc(e.message)+' · Kiểm tra migration Admin đã được chạy trong Supabase chưa.</p>'}}
+$("send").onclick=async()=>{const email=$("email").value.trim().toLowerCase();$("loginMsg").textContent="Đang gửi…";const {error}=await sb.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname}});$("loginMsg").textContent=error?error.message:"Đã gửi link đăng nhập. Kiểm tra hộp thư và thư rác."};
+$("refresh").onclick=()=>load().catch(e=>alert(e.message));
+$("logout").onclick=()=>sb.auth.signOut();
+document.querySelectorAll("[data-env]").forEach(b=>b.onclick=()=>{environment=b.dataset.env;document.querySelectorAll("[data-env]").forEach(x=>x.classList.toggle("active",x===b));load().catch(e=>alert(e.message))});
+$("export").onclick=()=>{const blob=new Blob(["\ufeff"+csv(records)],{type:"text/csv;charset=utf-8"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="BRM-GR7-"+environment+"-data.csv";a.click();URL.revokeObjectURL(a.href)};
+const {data:{session}}=await sb.auth.getSession();await authChanged(session);sb.auth.onAuthStateChange((_event,s)=>authChanged(s));
+</script></body></html>
