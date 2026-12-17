@@ -29,14 +29,21 @@ const $=id=>document.getElementById(id);let environment="production",summary=nul
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 const ANSWER_CODES=["IG1","IG2","IG3_R","CC1","CC2","CC3","CC4","CC5","CC6_R","HED1","HED2","HED3","HED4","HED5","UTI1","UTI2","UTI3","UTI4","UTI5","VV1","VV2","VV3"];
 function csv(rows){
- const cols=["participant_id","group","status","exposure_met","finished_at",...ANSWER_CODES];
+ const cols=["ID","Gap","Appeal","CC1","CC2","VV1","VV2"];
  const quote=v=>'"'+String(v??"").replaceAll('"','""')+'"';
+ const answerValue=(answers,code,index)=>{
+  if(Array.isArray(answers))return answers[index]??"";
+  if(answers&&typeof answers==="object")return answers[code]??"";
+  return "";
+ };
  return [cols.map(quote).join(","),...rows.map(r=>{
   let answers=r.answers??r.survey_answers??[];
   if(typeof answers==="string"){try{answers=JSON.parse(answers)}catch{answers=[]}}
-  if(!Array.isArray(answers)&&answers&&typeof answers==="object")answers=answers.survey_answers??answers.answers??ANSWER_CODES.map(code=>answers[code]??"");
-  if(!Array.isArray(answers))answers=[];
-  return [r.participant_id,r.group,r.status,r.exposure_met,r.finished_at,...ANSWER_CODES.map((code,i)=>answers[i]??answers[code]??"")].map(quote).join(",");
+  if(!Array.isArray(answers)&&answers&&typeof answers==="object"&&Array.isArray(answers.survey_answers??answers.answers))answers=answers.survey_answers??answers.answers;
+  const group=String(r.group??"");
+  const gap=group==="G1"||group==="G3"?0:group==="G2"||group==="G4"?1:"";
+  const appeal=group==="G1"||group==="G2"?0:group==="G3"||group==="G4"?1:"";
+  return [r.participant_id,gap,appeal,answerValue(answers,"CC1",3),answerValue(answers,"CC2",4),answerValue(answers,"VV1",19),answerValue(answers,"VV2",20)].map(quote).join(",");
  })].join("\r\n");
 }
 async function load(){
