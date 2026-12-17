@@ -29,7 +29,7 @@ const $=id=>document.getElementById(id);let environment="production",summary=nul
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 const ANSWER_CODES=["IG1","IG2","IG3_R","CC1","CC2","CC3","CC4","CC5","CC6_R","HED1","HED2","HED3","HED4","HED5","UTI1","UTI2","UTI3","UTI4","UTI5","VV1","VV2","VV3"];
 function csv(rows){
- const cols=["ID","Gap","Appeal","CC1","CC2","VV1","VV2"];
+ const cols=["ID","Gap","Appeal",...ANSWER_CODES];
  const quote=v=>'"'+String(v??"").replaceAll('"','""')+'"';
  const answerValue=(answers,code,index)=>{
   if(Array.isArray(answers))return answers[index]??"";
@@ -43,7 +43,7 @@ function csv(rows){
   const group=String(r.group??"");
   const gap=group==="G1"||group==="G3"?0:group==="G2"||group==="G4"?1:"";
   const appeal=group==="G1"||group==="G2"?0:group==="G3"||group==="G4"?1:"";
-  return [r.participant_id,gap,appeal,answerValue(answers,"CC1",3),answerValue(answers,"CC2",4),answerValue(answers,"VV1",19),answerValue(answers,"VV2",20)].map(quote).join(",");
+  return [r.participant_id,gap,appeal,...ANSWER_CODES.map((code,i)=>answerValue(answers,code,i))].map(quote).join(",");
  })].join("\r\n");
 }
 async function load(){
