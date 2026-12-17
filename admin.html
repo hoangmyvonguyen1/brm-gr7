@@ -32,12 +32,12 @@ function csv(rows){
  const cols=["participant_id","group","status","exposure_met","finished_at",...ANSWER_CODES];
  const quote=v=>'"'+String(v??"").replaceAll('"','""')+'"';
  return [cols.map(quote).join(","),...rows.map(r=>{
-  let answers=r.answers??[];
+  let answers=r.answers??r.survey_answers??[];
   if(typeof answers==="string"){try{answers=JSON.parse(answers)}catch{answers=[]}}
-  if(!Array.isArray(answers)&&answers&&typeof answers==="object")answers=answers.survey_answers??answers.answers??[];
+  if(!Array.isArray(answers)&&answers&&typeof answers==="object")answers=answers.survey_answers??answers.answers??ANSWER_CODES.map(code=>answers[code]??"");
   if(!Array.isArray(answers))answers=[];
-  return [r.participant_id,r.group,r.status,r.exposure_met,r.finished_at,...ANSWER_CODES.map((_,i)=>answers[i]??"")].map(quote).join(",");
- })].join("\\r\\n");
+  return [r.participant_id,r.group,r.status,r.exposure_met,r.finished_at,...ANSWER_CODES.map((code,i)=>answers[i]??answers[code]??"")].map(quote).join(",");
+ })].join("\r\n");
 }
 async function load(){
  const {data:s,error:e}=await sb.rpc("admin_dashboard_summary");if(e)throw e;summary=s;
