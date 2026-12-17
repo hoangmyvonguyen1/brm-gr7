@@ -27,7 +27,18 @@ const {createClient}=await import("https://cdn.jsdelivr.net/npm/@supabase/supaba
 const sb=createClient(SUPABASE_URL,KEY);
 const $=id=>document.getElementById(id);let environment="production",summary=null,records=[];
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function csv(rows){const cols=["participant_id","group","status","exposure_met","finished_at","answers"];return [cols.join(","),...rows.map(r=>cols.map(k=>'"'+String(k==="answers"?JSON.stringify(r[k]??[]):r[k]??"").replaceAll('"','""')+'"').join(","))].join("\r\n")}
+const ANSWER_CODES=["IG1","IG2","IG3_R","CC1","CC2","CC3","CC4","CC5","CC6_R","HED1","HED2","HED3","HED4","HED5","UTI1","UTI2","UTI3","UTI4","UTI5","VV1","VV2","VV3"];
+function csv(rows){
+ const cols=["participant_id","group","status","exposure_met","finished_at",...ANSWER_CODES];
+ const quote=v=>'"'+String(v??"").replaceAll('"','""')+'"';
+ return [cols.map(quote).join(","),...rows.map(r=>{
+  let answers=r.answers??[];
+  if(typeof answers==="string"){try{answers=JSON.parse(answers)}catch{answers=[]}}
+  if(!Array.isArray(answers)&&answers&&typeof answers==="object")answers=answers.survey_answers??answers.answers??[];
+  if(!Array.isArray(answers))answers=[];
+  return [r.participant_id,r.group,r.status,r.exposure_met,r.finished_at,...ANSWER_CODES.map((_,i)=>answers[i]??"")].map(quote).join(",");
+ })].join("\\r\\n");
+}
 async function load(){
  const {data:s,error:e}=await sb.rpc("admin_dashboard_summary");if(e)throw e;summary=s;
  const {data:d,error:er}=await sb.rpc("admin_participant_rows",{p_environment:environment});if(er)throw er;records=d||[];
