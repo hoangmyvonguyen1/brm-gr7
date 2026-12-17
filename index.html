@@ -136,7 +136,7 @@ function renderItems(){
   else if(section.items){section.items.forEach(pair=>renderQuestion("Chọn mức độ phù hợp với cảm nhận của bạn.",pair[0],pair[1]))}
  });
 }
-function updateCountdown(){const left=Math.max(0,REQUIRED_SECONDS-state.watchSeconds);$("countdown").textContent=state.mandatoryReached?"Đã đủ 10 giây · Lướt để xem tiếp":"Lướt để xem tiếp sau "+left.toFixed(1)+" giây";$("adStatus").textContent=state.mandatoryReached?"Bạn có thể lướt để xem tiếp":"Vui lòng xem · "+Math.min(state.watchSeconds,10).toFixed(1)+" / 10s"}
+function updateCountdown(){const left=Math.max(0,Math.ceil(REQUIRED_SECONDS-state.watchSeconds));const message=state.mandatoryReached?"Bạn có thể lướt xem tiếp ngay":"Bạn có thể lướt xem tiếp sau "+left+" giây";$("countdown").textContent=message;$("adStatus").textContent=message}
 function unlockSwipe(){if(state.mandatoryReached)return;state.mandatoryReached=true;updateCountdown();$("feedHint").textContent="Bạn có thể lướt tiếp như bình thường.";log("minimum_exposure_met")}
 function stopSampler(){if(raf!==null)cancelAnimationFrame(raf);raf=null;lastMediaTime=null}
 function samplePlayback(){stopSampler();const v=$("adVideo");const tick=()=>{raf=null;if(v.paused||v.ended||document.visibilityState!=="visible"||v.readyState<3||!adEntered)return;const now=v.currentTime;if(lastMediaTime!==null){const d=now-lastMediaTime;if(d>0&&d<=1.25&&!state.mandatoryReached){state.watchSeconds=Math.min(REQUIRED_SECONDS,state.watchSeconds+d);if(state.watchSeconds>=REQUIRED_SECONDS)unlockSwipe();else updateCountdown()}}lastMediaTime=now;raf=requestAnimationFrame(tick)};raf=requestAnimationFrame(tick)}
