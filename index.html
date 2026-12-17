@@ -18,8 +18,9 @@ input[type=text]{width:100%;padding:14px;border-radius:10px;border:1px solid #41
 .feed-topline{height:42px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-weight:800;border-bottom:1px solid #222}.sound-toggle{background:#292929;color:#fff;border:1px solid #555;border-radius:20px;padding:5px 11px;font-size:12px;font-weight:700}
 .feed{flex:1;min-height:0;overflow-y:auto;scroll-snap-type:y mandatory;scroll-behavior:smooth;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-y}.feed::-webkit-scrollbar{display:none}
 .feed-card{height:100%;min-height:100%;scroll-snap-align:start;scroll-snap-stop:always;position:relative;display:flex;align-items:center;justify-content:center;text-align:center;padding:28px;background:radial-gradient(circle at 55% 35%,#714c8d 0,#302342 38%,#101010 78%)}
-@keyframes feedSlideIn{from{transform:translate3d(0,34px,0);opacity:.72}to{transform:translate3d(0,0,0);opacity:1}}
-.feed-card.is-active{animation:feedSlideIn .46s cubic-bezier(.22,.75,.25,1) both}
+@keyframes feedSlideIn{from{transform:translate3d(0,100%,0);opacity:1}to{transform:translate3d(0,0,0);opacity:1}}
+.feed-card.is-active{z-index:2;animation:feedSlideIn .52s cubic-bezier(.22,.75,.25,1) both;will-change:transform}
+.feed-card{overflow:hidden}
 @media(prefers-reduced-motion:reduce){.feed{scroll-behavior:auto}.feed-card.is-active{animation:none}}
 .feed-card.organic:nth-child(odd){background:radial-gradient(circle at 40% 30%,#6b5736 0,#30271e 42%,#101010 82%)}
 .feed-card.organic:nth-child(even){background:radial-gradient(circle at 60% 30%,#315e65 0,#1b3038 42%,#101010 82%)}
