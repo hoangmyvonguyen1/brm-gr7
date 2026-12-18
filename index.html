@@ -161,29 +161,32 @@ function silenceFeedForSurvey(){audioEnabled=false;document.querySelectorAll("#f
 function checkFeedCompletion(){if(feedDone||!state.mandatoryReached||!state.adWasLeft)return;const last=$("organic-5");const box=last.getBoundingClientRect(),feedBox=$("feed").getBoundingClientRect();if(box.top<feedBox.bottom&&box.bottom>feedBox.top){feedDone=true;if(observer)observer.disconnect();silenceFeedForSurvey();stopSampler();show("surveyTransition","HOÀN THÀNH THÍ NGHIỆM");log("experiment_feed_completed")}}
 function setupFeed(){
  const feed=$("feed"),track=$("feedTrack"),cards=[...document.querySelectorAll(".feed-card")];
- let currentIndex=0,lastWheelStep=0,wheelAccum=0,touchStartY=null,animating=false,pendingIndex=null;
+ let currentIndex=0,wheelGestureLocked=false,wheelResetTimer=null,touchStartY=null,animating=false;
  const adIndex=cards.findIndex(c=>c.id==="adCard");
  function goTo(index){
   index=Math.max(0,Math.min(cards.length-1,index));
   if(!state.mandatoryReached&&index>adIndex)index=adIndex;
-  if(index===currentIndex)return;
-  if(animating){pendingIndex=index;return}
+  if(index===currentIndex||animating)return;
   currentIndex=index;animating=true;
   track.style.transform="translate3d(0,"+(-index*feed.clientHeight)+"px,0)";
   cards.forEach((c,i)=>c.classList.toggle("is-active",i===index));
   if(index>adIndex&&!state.adWasLeft){
    state.adWasLeft=true;$("adVideo").pause();stopSampler();log("ad_swiped_away");
   }
-  setTimeout(()=>{animating=false;if(index===cards.length-1)checkFeedCompletion();if(pendingIndex!==null){const next=pendingIndex;pendingIndex=null;if(next!==currentIndex)goTo(next)}},590);
+  setTimeout(()=>{animating=false;if(index===cards.length-1)checkFeedCompletion()},590);
  }
  track.style.transition="none";
  track.style.transform="translate3d(0,0,0)";
  cards.forEach((c,i)=>c.classList.toggle("is-active",i===0));
  requestAnimationFrame(()=>requestAnimationFrame(()=>{track.style.transition="transform .56s cubic-bezier(.22,.75,.25,1)"}));
  feed.addEventListener("wheel",e=>{
-  if(Math.abs(e.deltaY)<1)return;e.preventDefault();wheelAccum+=e.deltaY;
-  const now=Date.now();if(Math.abs(wheelAccum)<28||now-lastWheelStep<650)return;
-  const direction=Math.sign(wheelAccum);wheelAccum=0;lastWheelStep=now;goTo(currentIndex+direction);
+  if(Math.abs(e.deltaY)<1)return;
+  e.preventDefault();
+  if(wheelResetTimer!==null)clearTimeout(wheelResetTimer);
+  wheelResetTimer=setTimeout(()=>{wheelGestureLocked=false;wheelResetTimer=null},800);
+  if(wheelGestureLocked||Math.abs(e.deltaY)<24)return;
+  wheelGestureLocked=true;
+  goTo(currentIndex+Math.sign(e.deltaY));
  },{passive:false});
  feed.addEventListener("touchstart",e=>{touchStartY=e.touches[0]?.clientY??null},{passive:true});
  feed.addEventListener("touchend",e=>{
