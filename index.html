@@ -16,7 +16,7 @@ input[type=text]{width:100%;padding:14px;border-radius:10px;border:1px solid #41
 .scale{display:flex;justify-content:space-between;gap:6px}.scale label{font-size:12px;color:#ddd;display:grid;justify-items:center;gap:6px;flex:1}.scale-anchors{display:flex;justify-content:space-between;gap:12px;margin:8px 0 6px;font-size:12px;color:var(--muted)}.scale-anchors span{max-width:48%}.scale-anchors span:last-child{text-align:right}
 .feed-screen{padding:0!important;overflow:hidden!important;flex-direction:column}.feed-screen.active{display:flex}
 .feed-topline{height:42px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-weight:800;border-bottom:1px solid #222}.sound-toggle{background:#292929;color:#fff;border:1px solid #555;border-radius:20px;padding:5px 11px;font-size:12px;font-weight:700}
-.feed{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;position:relative;display:flex;flex-direction:column;overscroll-behavior:contain;touch-action:none;scroll-snap-type:y mandatory;scroll-behavior:smooth;scrollbar-width:none;-webkit-overflow-scrolling:touch}.feed::-webkit-scrollbar{display:none}
+.feed{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;position:relative;display:flex;flex-direction:column;overscroll-behavior:contain;touch-action:pan-y;scroll-snap-type:y mandatory;scroll-behavior:smooth;scrollbar-width:none;-webkit-overflow-scrolling:touch}.feed::-webkit-scrollbar{display:none}
 .feed-track{display:contents;width:100%;will-change:auto;transform:none!important;transition:none!important}
 .feed-card{flex:0 0 100%;width:100%;height:100%;min-height:100%;scroll-snap-align:start;scroll-snap-stop:always;position:relative;display:flex;align-items:center;justify-content:center;text-align:center;padding:28px;overflow:hidden;background:radial-gradient(circle at 55% 35%,#714c8d 0,#302342 38%,#101010 78%)}
 @media(prefers-reduced-motion:reduce){.feed{scroll-behavior:auto}.feed-card.is-active{animation:none}}
@@ -209,36 +209,8 @@ function setupFeed(){
   inputLocked=true;
   if(!goTo(currentIndex+direction)){inputLocked=false;return}
  }
- // Follow the finger while dragging, then settle exactly one card with a TikTok-like snap.
- feed.addEventListener("touchstart",e=>{
-  if(inputLocked||e.touches.length!==1){touchStartY=null;return}
-  touchStartY=e.touches[0].clientY;
-  touchStartScrollTop=feed.scrollTop;
-  touchBaseIndex=currentIndex;
-  touchMoved=false;
- },{passive:true});
- feed.addEventListener("touchmove",e=>{
-  if(touchStartY===null||e.touches.length!==1)return;
-  const delta=touchStartY-e.touches[0].clientY;
-  if(Math.abs(delta)>3)touchMoved=true;
-  if(touchMoved&&e.cancelable)e.preventDefault();
-  if(touchMoved)feed.scrollTop=touchStartScrollTop+delta;
- },{passive:false});
- feed.addEventListener("touchend",e=>{
-  if(touchStartY===null)return;
-  const endY=e.changedTouches[0]?.clientY;
-  const delta=touchStartY-endY;
-  touchStartY=null;
-  if(!touchMoved)return;
-  const direction=Math.abs(delta)<48?0:(delta>0?1:-1);
-  currentIndex=touchBaseIndex;
-  if(direction===0){inputLocked=true;feed.scrollTo({top:cards[touchBaseIndex].offsetTop,behavior:"smooth"});}
-  else{inputLocked=true;goTo(touchBaseIndex+direction);}
-  if(settleTimer!==null)clearTimeout(settleTimer);
-  settleTimer=setTimeout(finishScroll,420);
- },{passive:true});
- feed.addEventListener("touchcancel",()=>{touchStartY=null},{passive:true});
- feed.addEventListener("wheel",e=>{
+ // Native vertical touch scrolling follows the finger; mandatory snap-stop keeps one clip per swipe.
+  feed.addEventListener("wheel",e=>{
   if(Math.abs(e.deltaY)<=Math.abs(e.deltaX))return;
   e.preventDefault();
   if(wheelUnlockTimer!==null)clearTimeout(wheelUnlockTimer);
