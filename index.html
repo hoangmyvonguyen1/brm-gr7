@@ -214,6 +214,7 @@ function setupFeed(){
     const direction=e.deltaY>0?1:-1;
     if(!goTo(currentIndex+direction))return;
     wheelGestureActive=true;
+    wheelScrollSettled=false;
    }
    wheelQuiet=false;
    if(wheelQuietTimer!==null)clearTimeout(wheelQuietTimer);
