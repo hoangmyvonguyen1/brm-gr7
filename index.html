@@ -226,11 +226,10 @@ function setupFeed(){
   video.addEventListener("error",()=>{console.error("Organic video failed to load:",card.dataset.id,video.currentSrc,video.error);log("organic_video_error",{videoId:card.dataset.id,code:video.error?.code||null})});
  });
  // Keep touch scrolling native. Treat each wheel/trackpad burst as one clip step.
-  let settleTimer=null,wheelGestureActive=false,wheelQuietTimer=null,wheelMaxTimer=null;
+  let settleTimer=null,wheelGestureActive=false,wheelQuietTimer=null;
   function releaseWheelGesture(){
    wheelGestureActive=false;
    if(wheelQuietTimer!==null){clearTimeout(wheelQuietTimer);wheelQuietTimer=null}
-   if(wheelMaxTimer!==null){clearTimeout(wheelMaxTimer);wheelMaxTimer=null}
   }
   function nearestCardIndex(){
    const feedTop=feed.getBoundingClientRect().top;
@@ -247,21 +246,20 @@ function setupFeed(){
   feed.addEventListener("wheel",e=>{
    if(Math.abs(e.deltaY)<=Math.abs(e.deltaX)||Math.abs(e.deltaY)<2)return;
    e.preventDefault();
-   // Never interrupt an in-flight slide. A new wheel burst is accepted once
-   // the previous burst has gone quiet, regardless of scrollend support.
-   if(!wheelGestureActive&&feedAnimationFrame===null){
-    const direction=e.deltaY>0?1:-1;
-    if(goTo(currentIndex+direction)){
-     wheelGestureActive=true;
-     // A hard upper bound prevents a long momentum stream from locking the feed.
-     wheelMaxTimer=setTimeout(releaseWheelGesture,1800);
+   // Lock on the FIRST wheel event, even while a slide is still animating.
+   // Otherwise momentum events arriving after the animation can trigger
+   // additional one-card advances from the same physical trackpad gesture.
+   if(!wheelGestureActive){
+    wheelGestureActive=true;
+    if(feedAnimationFrame===null){
+     const direction=e.deltaY>0?1:-1;
+     goTo(currentIndex+direction);
     }
    }
-   if(wheelGestureActive){
-    if(wheelQuietTimer!==null)clearTimeout(wheelQuietTimer);
-    // A short quiet window separates distinct physical gestures.
-    wheelQuietTimer=setTimeout(releaseWheelGesture,700);
-   }
+   // Keep the lock until the wheel stream has genuinely gone quiet.
+   // No maximum timeout: momentum must never unlock itself mid-gesture.
+   if(wheelQuietTimer!==null)clearTimeout(wheelQuietTimer);
+   wheelQuietTimer=setTimeout(releaseWheelGesture,1400);
   },{passive:false});
   // Touch uses the same one-card animator instead of native free scrolling.
   let touchStartY=null,touchStartX=null,touchConsumed=false;
