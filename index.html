@@ -178,13 +178,8 @@ function setupFeed(){
  requestAnimationFrame(()=>requestAnimationFrame(()=>{
   if(sizeFeedCards())feed.scrollTop=0;
  }));
- const feedResizeObserver=new ResizeObserver(()=>{
-  if(sizeFeedCards()){
-   const target=cards[currentIndex];
-   if(target)feed.scrollTop=target.offsetTop;
-  }
- });
- feedResizeObserver.observe(feed);
+ // Do not change scrollTop from a ResizeObserver: a delayed resize callback
+ // can otherwise pull the feed back to the previous card during a swipe.
  const adIndex=cards.findIndex(c=>c.id==="adCard");
  let feedAnimationFrame=null;
   function animateFeedTo(targetTop,duration=280){
@@ -323,8 +318,8 @@ function setupFeed(){
  },{root:feed,threshold:[0,.6,1]});
  cards.forEach(c=>observer.observe(c));
  window.addEventListener("resize",()=>{
-  const target=cards[currentIndex];
-  if(sizeFeedCards()&&target)feed.scrollTo({top:target.offsetTop,behavior:"auto"});
+  const index=currentIndex;
+  if(sizeFeedCards())feed.scrollTo({top:index*feed.clientHeight,behavior:"auto"});
  });
 }
 async function saveSession(status,finished=false){if(!supabase||!state.sessionId)return false;if(state.saveDone&&status==="completed")return false;const payload={experiment_status:status,ad_video_id:state.adVideoId,mandatory_exposure_met:state.mandatoryReached,survey_answers:state.answers,started_at:state.startedAt,finished_at:finished?state.finishedAt:null};const rpc=IS_TEST_MODE?"save_test_experiment_session":"save_experiment_session";const {data,error}=await supabase.rpc(rpc,{p_session_id:state.sessionId,p_payload:payload});if(error){console.error(error);return false}if(status==="completed")state.saveDone=true;return data!==false}
