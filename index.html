@@ -178,7 +178,7 @@ function setupFeed(){
   if(index>adIndex&&!state.adWasLeft){
    state.adWasLeft=true;$("adVideo").pause();stopSampler();log("ad_swiped_away");
   }
-  setTimeout(()=>{animating=false;if(index===cards.length-1)checkFeedCompletion()},350);
+  setTimeout(()=>{animating=false;if(!wheelGestureLocked&&Math.abs(wheelDeltaAccum)>=28){const pendingDirection=Math.sign(wheelDeltaAccum);wheelDeltaAccum=0;const previousIndex=currentIndex;goTo(currentIndex+pendingDirection);if(currentIndex!==previousIndex)wheelGestureLocked=true}if(index===cards.length-1)checkFeedCompletion()},350);
  }
  track.style.transition="none";
  track.style.transform="translate3d(0,0,0)";
@@ -189,9 +189,9 @@ function setupFeed(){
   e.preventDefault();
   if(wheelResetTimer!==null)clearTimeout(wheelResetTimer);
   wheelResetTimer=setTimeout(()=>{wheelGestureLocked=false;wheelDeltaAccum=0;wheelResetTimer=null},420);
-  if(wheelGestureLocked||animating)return;
+  if(wheelGestureLocked)return;
   wheelDeltaAccum+=e.deltaY;
-  if(Math.abs(wheelDeltaAccum)<28)return;
+  if(Math.abs(wheelDeltaAccum)<28||animating)return;
   const direction=Math.sign(wheelDeltaAccum);
   wheelDeltaAccum=0;
   const previousIndex=currentIndex;
