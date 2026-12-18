@@ -271,7 +271,7 @@ function setupFeed(){
    }
    // Keep the lock through momentum; a quiet gap starts the next gesture.
    if(wheelQuietTimer!==null)clearTimeout(wheelQuietTimer);
-   wheelQuietTimer=setTimeout(releaseWheelGesture,500);
+   wheelQuietTimer=setTimeout(releaseWheelGesture,240);
   },{passive:false});
   // Touch uses the same one-card animator instead of native free scrolling.
   let touchStartY=null,touchStartX=null,touchConsumed=false;
