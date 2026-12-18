@@ -193,7 +193,7 @@ function setupFeed(){
  });
  // One deliberate gesture = one clip. Touch is handled as a discrete swipe;
  // wheel/trackpad input is debounced so momentum cannot skip several clips.
- let inputLocked=false,wheelGestureActive=false,wheelUnlockTimer=null,settleTimer=null,touchStartY=null;
+ let inputLocked=false,wheelGestureActive=false,wheelUnlockTimer=null,settleTimer=null,touchStartY=null,touchStartScrollTop=0,touchBaseIndex=0,touchMoved=false;
  function nearestCardIndex(){
   return cards.reduce((best,card,i)=>Math.abs(card.offsetTop-feed.scrollTop)<Math.abs(cards[best].offsetTop-feed.scrollTop)?i:best,0);
  }
@@ -209,21 +209,33 @@ function setupFeed(){
   inputLocked=true;
   if(!goTo(currentIndex+direction)){inputLocked=false;return}
  }
+ // Follow the finger while dragging, then settle exactly one card with a TikTok-like snap.
  feed.addEventListener("touchstart",e=>{
-  if(inputLocked){touchStartY=null;return}
-  if(e.touches.length===1)touchStartY=e.touches[0].clientY;
-  else touchStartY=null;
+  if(inputLocked||e.touches.length!==1){touchStartY=null;return}
+  touchStartY=e.touches[0].clientY;
+  touchStartScrollTop=feed.scrollTop;
+  touchBaseIndex=currentIndex;
+  touchMoved=false;
  },{passive:true});
  feed.addEventListener("touchmove",e=>{
-  if(touchStartY!==null&&e.cancelable)e.preventDefault();
+  if(touchStartY===null||e.touches.length!==1)return;
+  const delta=touchStartY-e.touches[0].clientY;
+  if(Math.abs(delta)>3)touchMoved=true;
+  if(touchMoved&&e.cancelable)e.preventDefault();
+  if(touchMoved)feed.scrollTop=touchStartScrollTop+delta;
  },{passive:false});
  feed.addEventListener("touchend",e=>{
   if(touchStartY===null)return;
   const endY=e.changedTouches[0]?.clientY;
   const delta=touchStartY-endY;
   touchStartY=null;
-  if(Math.abs(delta)<42)return;
-  stepOnce(delta>0?1:-1);
+  if(!touchMoved)return;
+  const direction=Math.abs(delta)<48?0:(delta>0?1:-1);
+  currentIndex=touchBaseIndex;
+  if(direction===0){inputLocked=true;feed.scrollTo({top:cards[touchBaseIndex].offsetTop,behavior:"smooth"});}
+  else{inputLocked=true;goTo(touchBaseIndex+direction);}
+  if(settleTimer!==null)clearTimeout(settleTimer);
+  settleTimer=setTimeout(finishScroll,420);
  },{passive:true});
  feed.addEventListener("touchcancel",()=>{touchStartY=null},{passive:true});
  feed.addEventListener("wheel",e=>{
