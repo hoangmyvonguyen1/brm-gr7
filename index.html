@@ -203,8 +203,32 @@ function setupFeed(){
    cards.forEach((c,i)=>c.classList.toggle("is-active",i===next));
    if(next===cards.length-1)checkFeedCompletion();
   }
+  let touchStartY=null;
+  // Once the ad is reached, block forward wheel/touch gestures until 10 seconds of
+  // actual playback have accumulated. The scroll guard also catches momentum flings.
+  feed.addEventListener("wheel",e=>{
+   if(!state.mandatoryReached&&nearestCardIndex()>=adIndex&&e.deltaY>0){
+    e.preventDefault();pinFeedToAd();
+   }
+  },{passive:false});
+  feed.addEventListener("touchstart",e=>{
+   touchStartY=e.touches?.[0]?.clientY??null;
+  },{passive:true});
+  feed.addEventListener("touchmove",e=>{
+   const y=e.touches?.[0]?.clientY;
+   if(!state.mandatoryReached&&touchStartY!==null&&y!==undefined&&
+      nearestCardIndex()>=adIndex&&touchStartY-y>8){
+    e.preventDefault();pinFeedToAd();
+   }
+  },{passive:false});
+  feed.addEventListener("touchend",()=>{touchStartY=null},{passive:true});
   feed.addEventListener("scroll",()=>{
   const next=nearestCardIndex();
+  if(!state.mandatoryReached&&next>adIndex){
+   currentIndex=adIndex;
+   pinFeedToAd();
+   return;
+  }
   cards.forEach((c,i)=>c.classList.toggle("is-active",i===next));
   if(settleTimer!==null)clearTimeout(settleTimer);
   settleTimer=setTimeout(finishScroll,350);
