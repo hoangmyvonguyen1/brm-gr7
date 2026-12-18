@@ -262,10 +262,11 @@ function setupFeed(){
     if(feedAnimationFrame===null)goTo(currentIndex+direction);
     else queuedWheelDirection=direction;
    }
-   // Keep the lock until the wheel stream has genuinely gone quiet.
-   // No maximum timeout: momentum must never unlock itself mid-gesture.
+   // Release after a short quiet gap so a new deliberate swipe is not
+   // blocked by the previous gesture's long trackpad momentum tail.
+   // The lock still guarantees only one card advance per wheel burst.
    if(wheelQuietTimer!==null)clearTimeout(wheelQuietTimer);
-   wheelQuietTimer=setTimeout(releaseWheelGesture,1400);
+   wheelQuietTimer=setTimeout(releaseWheelGesture,500);
   },{passive:false});
   // Touch uses the same one-card animator instead of native free scrolling.
   let touchStartY=null,touchStartX=null,touchConsumed=false;
