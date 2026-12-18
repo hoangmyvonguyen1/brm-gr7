@@ -161,19 +161,20 @@ function silenceFeedForSurvey(){audioEnabled=false;document.querySelectorAll("#f
 function checkFeedCompletion(){if(feedDone||!state.mandatoryReached||!state.adWasLeft)return;const last=$("organic-5");const box=last.getBoundingClientRect(),feedBox=$("feed").getBoundingClientRect();if(box.top<feedBox.bottom&&box.bottom>feedBox.top){feedDone=true;if(observer)observer.disconnect();silenceFeedForSurvey();stopSampler();show("surveyTransition","HOÀN THÀNH THÍ NGHIỆM");log("experiment_feed_completed")}}
 function setupFeed(){
  const feed=$("feed"),track=$("feedTrack"),cards=[...document.querySelectorAll(".feed-card")];
- let currentIndex=0,lastWheelStep=0,wheelAccum=0,touchStartY=null,animating=false;
+ let currentIndex=0,lastWheelStep=0,wheelAccum=0,touchStartY=null,animating=false,pendingIndex=null;
  const adIndex=cards.findIndex(c=>c.id==="adCard");
  function goTo(index){
   index=Math.max(0,Math.min(cards.length-1,index));
   if(!state.mandatoryReached&&index>adIndex)index=adIndex;
-  if(index===currentIndex||animating)return;
+  if(index===currentIndex)return;
+  if(animating){pendingIndex=index;return}
   currentIndex=index;animating=true;
   track.style.transform="translate3d(0,"+(-index*feed.clientHeight)+"px,0)";
   cards.forEach((c,i)=>c.classList.toggle("is-active",i===index));
   if(index>adIndex&&!state.adWasLeft){
    state.adWasLeft=true;$("adVideo").pause();stopSampler();log("ad_swiped_away");
   }
-  setTimeout(()=>{animating=false;if(index===cards.length-1)checkFeedCompletion()},590);
+  setTimeout(()=>{animating=false;if(index===cards.length-1)checkFeedCompletion();if(pendingIndex!==null){const next=pendingIndex;pendingIndex=null;if(next!==currentIndex)goTo(next)}},590);
  }
  track.style.transition="none";
  track.style.transform="translate3d(0,0,0)";
@@ -193,7 +194,7 @@ function setupFeed(){
  observer=new IntersectionObserver(entries=>{
   const feedRect=feed.getBoundingClientRect();let active=null,activeRatio=0;
   cards.forEach(card=>{const r=card.getBoundingClientRect(),visibleH=Math.max(0,Math.min(r.bottom,feedRect.bottom)-Math.max(r.top,feedRect.top)),ratio=visibleH/Math.max(1,r.height);if(ratio>activeRatio){activeRatio=ratio;active=card}});
-  cards.forEach(card=>{const isCurrent=card===active&&activeRatio>=.6;const v=card.querySelector("video");if(!v)return;const isActive=isCurrent&&document.visibilityState==="visible";if(!isActive){v.pause();v.muted=true;return}v.muted=!audioEnabled;if(card.id==="adCard"){if(!adEntered)startAd();if(!state.mandatoryReached&&v.paused)v.play().catch(()=>{})}else{v.play().catch(()=>{});if(card.id==="organic-5")checkFeedCompletion()}});
+  cards.forEach(card=>{const isCurrent=card===active&&activeRatio>=.6;const v=card.querySelector("video");if(!v)return;const isActive=isCurrent&&document.visibilityState==="visible";if(!isActive){v.pause();v.muted=true;return}v.muted=!audioEnabled;if(v.readyState===0)v.load();if(card.id==="adCard"){if(!adEntered)startAd();if(!state.mandatoryReached&&v.paused)v.play().catch(()=>{})}else{v.play().catch(()=>{});if(card.id==="organic-5")checkFeedCompletion()}});
  },{root:feed,threshold:[0,.6,1]});
  cards.forEach(c=>observer.observe(c));
  window.addEventListener("resize",()=>{track.style.transition="none";track.style.transform="translate3d(0,"+(-currentIndex*feed.clientHeight)+"px,0)";requestAnimationFrame(()=>{track.style.transition="transform .56s cubic-bezier(.22,.75,.25,1)"})});
