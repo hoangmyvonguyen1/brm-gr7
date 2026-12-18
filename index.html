@@ -211,8 +211,29 @@ function setupFeed(){
    log("organic_video_error",{videoId:card.dataset.id,code:video.error?.code||null});
   });
  });
- // Let the browser own wheel and touch scrolling. Mandatory snap plus
- // snap-stop prevents a single gesture from skipping over a clip.
+ // Trackpad wheel input is gated to one card per physical gesture.
+ // Touch scrolling remains native. Keep consuming momentum events until the
+ // wheel stream has been quiet long enough to count as a new gesture.
+ let wheelGestureActive=false,wheelQuietTimer=null;
+ feed.addEventListener("wheel",e=>{
+  if(!feedScreenIsActive())return;
+  const scale=e.deltaMode===1?16:e.deltaMode===2?Math.max(1,feed.clientHeight):1;
+  const delta=e.deltaY*scale;
+  if(Math.abs(delta)<0.01)return;
+  e.preventDefault();
+  if(!wheelGestureActive){
+   wheelGestureActive=true;
+   const direction=delta>0?1:-1;
+   goTo(targetIndex+direction);
+  }
+  if(wheelQuietTimer!==null)clearTimeout(wheelQuietTimer);
+  wheelQuietTimer=setTimeout(()=>{
+   wheelGestureActive=false;
+   wheelQuietTimer=null;
+  },850);
+ },{passive:false});
+ function feedScreenIsActive(){return $("feedScreen").classList.contains("active")}
+ // Touch scrolling remains native; scroll events synchronize the active clip.
  feed.addEventListener("scroll",()=>{
   const next=nearestCardIndex();
   if(!state.mandatoryReached&&next>adIndex){
