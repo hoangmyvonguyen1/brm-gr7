@@ -17,8 +17,8 @@ input[type=text]{width:100%;padding:14px;border-radius:10px;border:1px solid #41
 .feed-screen{padding:0!important;overflow:hidden!important;flex-direction:column;position:relative}.feed-screen.active{display:flex;flex-direction:column;min-height:0}.feed-screen.active>.feed-topline{order:0}.feed-screen.active>.feed{order:1;min-height:0;height:0;flex:1 1 0}
 .feed-topline{height:42px;min-height:42px;flex:0 0 42px;position:relative;z-index:5;display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-weight:800;border-bottom:1px solid #222;background:#111;isolation:isolate}.sound-toggle{background:#292929;color:#fff;border:1px solid #555;border-radius:20px;padding:5px 11px;font-size:12px;font-weight:700}
 .feed{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;position:relative;display:flex;flex-direction:column;overscroll-behavior:contain;touch-action:pan-y;scroll-snap-type:none;scroll-behavior:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}.feed::-webkit-scrollbar{display:none}
-.feed-track{display:contents;width:100%;will-change:auto;transform:none!important;transition:none!important}
-.feed-card{flex:0 0 100%;width:100%;height:100%;min-height:100%;scroll-snap-align:start;scroll-snap-stop:always;position:relative;display:flex;align-items:center;justify-content:center;text-align:center;padding:28px;overflow:hidden;background:radial-gradient(circle at 55% 35%,#714c8d 0,#302342 38%,#101010 78%)}
+.feed-track{display:flex;flex:0 0 auto;flex-direction:column;width:100%;will-change:auto;transform:none!important;transition:none!important}
+.feed-card{flex:0 0 auto;width:100%;height:var(--feed-card-height,100%);min-height:var(--feed-card-height,100%);scroll-snap-align:start;scroll-snap-stop:always;position:relative;display:flex;align-items:center;justify-content:center;text-align:center;padding:28px;overflow:hidden;background:radial-gradient(circle at 55% 35%,#714c8d 0,#302342 38%,#101010 78%)}
 @media(prefers-reduced-motion:reduce){.feed{scroll-behavior:auto}.feed-card.is-active{animation:none}}
 .feed-card.organic:nth-child(odd){background:radial-gradient(circle at 40% 30%,#6b5736 0,#30271e 42%,#101010 82%)}
 .feed-card.organic:nth-child(even){background:radial-gradient(circle at 60% 30%,#315e65 0,#1b3038 42%,#101010 82%)}
@@ -160,8 +160,14 @@ function pinFeedToAd(){const feed=$("feed"),card=$("adCard");programmaticScroll=
 function silenceFeedForSurvey(){audioEnabled=false;document.querySelectorAll("#feed video").forEach(v=>{v.pause();v.muted=true}) ;$("soundToggle").textContent="Âm thanh: TẮT 🔇";$("soundToggle").setAttribute("aria-pressed","false")}
 function checkFeedCompletion(){if(feedDone||!state.mandatoryReached||!state.adWasLeft)return;const last=$("organic-5");const box=last.getBoundingClientRect(),feedBox=$("feed").getBoundingClientRect();if(box.top<feedBox.bottom&&box.bottom>feedBox.top){feedDone=true;if(observer)observer.disconnect();silenceFeedForSurvey();stopSampler();show("surveyTransition","HOÀN THÀNH THÍ NGHIỆM");log("experiment_feed_completed")}}
 function setupFeed(){
- const feed=$("feed"),cards=[...document.querySelectorAll(".feed-card")];
+ const feed=$("feed"),track=$("feedTrack"),cards=[...document.querySelectorAll(".feed-card")];
  let currentIndex=0,targetIndex=0,scrollFallback=null;
+ function sizeFeedCards(){
+  const height=Math.max(1,Math.round(feed.clientHeight));
+  track.style.width="100%";
+  cards.forEach(card=>{card.style.setProperty("--feed-card-height",height+"px");card.style.height=height+"px";card.style.minHeight=height+"px";card.style.flex="0 0 "+height+"px"});
+ }
+ sizeFeedCards();
  const adIndex=cards.findIndex(c=>c.id==="adCard");
  let feedAnimationFrame=null;
   function animateFeedTo(targetTop,duration=280){
@@ -300,7 +306,9 @@ function setupFeed(){
  },{root:feed,threshold:[0,.6,1]});
  cards.forEach(c=>observer.observe(c));
  window.addEventListener("resize",()=>{
-  const target=cards[currentIndex];if(target)feed.scrollTo({top:feed.scrollTop+target.getBoundingClientRect().top-feed.getBoundingClientRect().top,behavior:"auto"});
+  const target=cards[currentIndex];
+  sizeFeedCards();
+  if(target)feed.scrollTo({top:feed.scrollTop+target.getBoundingClientRect().top-feed.getBoundingClientRect().top,behavior:"auto"});
  });
 }
 async function saveSession(status,finished=false){if(!supabase||!state.sessionId)return false;if(state.saveDone&&status==="completed")return false;const payload={experiment_status:status,ad_video_id:state.adVideoId,mandatory_exposure_met:state.mandatoryReached,survey_answers:state.answers,started_at:state.startedAt,finished_at:finished?state.finishedAt:null};const rpc=IS_TEST_MODE?"save_test_experiment_session":"save_experiment_session";const {data,error}=await supabase.rpc(rpc,{p_session_id:state.sessionId,p_payload:payload});if(error){console.error(error);return false}if(status==="completed")state.saveDone=true;return data!==false}
