@@ -11,20 +11,23 @@ Website prototype for a 2×2 experiment:
 
 ## Important status
 
-This branch implements the server-side assignment and playback-based measurement workflow, but it is **not ready for participant recruitment** until the Supabase migrations are applied, the public project settings are configured, and all approved video stimuli are uploaded and tested. The questionnaire items in `index.html` remain draft placeholders and must be replaced with the approved scale.
+This branch contains the 2×2 feed experiment, server-side block randomization, a 10-second active-playback gate, the 27-item questionnaire, isolated Preview test data, and an admin dashboard. A successful Vercel build is not by itself proof that the live Supabase flow or every target browser has passed acceptance testing. Run the staging checklist below before recruiting participants. The Production completion screen intentionally remains a simple BRM – GR 7 thank-you screen.
 
 ## Supabase setup
 
 1. Open the Supabase project SQL Editor.
-2. Run these migration files in filename order:
+2. For a **new database only**, apply the canonical migrations in this exact order:
    - `supabase/migrations/202612160001_randomized_blocks_and_viewing.sql`
    - `supabase/migrations/202612160002_store_survey_answers.sql`
-3. In `index.html`, replace:
-   - `REPLACE_WITH_SUPABASE_PROJECT_URL` with the project URL.
-   - `REPLACE_WITH_SUPABASE_ANON_OR_PUBLISHABLE_KEY` with the project's anon/publishable key.
-4. Only use the public anon/publishable key in the browser. **Never put the service_role/secret key in frontend code.**
-5. The database function `assign_experiment_participant` allocates participants using randomly shuffled blocks of 8 or 12, with equal numbers of G1–G4 per block. A transaction-scoped advisory lock serializes allocation. An existing Participant ID always returns its original assignment and session.
-6. `save_experiment_session` stores the session and survey answers, rejects completed records with missing/invalid playback metrics, and refuses to overwrite completed sessions. Direct table access is denied to anon/authenticated roles; browser writes go through the database function.
+   - `supabase/migrations/202612160003_condition_codes_and_minimum_exposure.sql`
+   - `supabase/migrations/202612170001_preview_test_and_admin_dashboard.sql`
+   - `supabase/migrations/202612170002_fix_ambiguous_test_assignment.sql`
+
+   Do not rerun migrations against the existing research database just because this README changed. Two older scripts with the same `202612160003` version were archived because they are superseded and must not be applied after the canonical migration.
+3. The project URL and publishable key are already configured in `index.html` and `admin.html`; use only the public publishable key in browser code. **Never put a service-role/secret key in frontend code.**
+4. `assign_experiment_participant` allocates randomly shuffled blocks of 8 or 12, with equal G1–G4 slots per block. A transaction-scoped advisory lock serializes allocation. An existing Production token returns its original participant assignment and session.
+5. `save_experiment_session` stores the session and 27 survey answers, requires the 10-second exposure flag for completed sessions, and refuses to overwrite completed sessions. The current browser payload intentionally matches this schema; it does not send separate playback-duration fields.
+6. Preview uses separate assignment/session tables and RPCs. Do not mix Preview and Production records.
 
 ## Stimulus files
 
@@ -38,7 +41,7 @@ Upload the approved video files at these exact paths:
 
 The first three organic videos play in the same order for every condition. The five organic slots currently use the same paths for all participants.
 
-All four experimental ads are configured to be exactly **40 seconds**. The player marks a duration mismatch as a playback error; change `EXPECTED_AD_DURATION_SECONDS` only if the approved stimuli are all another identical duration. Use MP4/H.264 for broad browser compatibility.
+The four ad stimulus paths and formats are defined directly in `index.html`. Verify each uploaded ad is playable and has the intended common duration on desktop and mobile before recruitment. Use browser-compatible MP4/H.264 where possible.
 
 ## Voluntary Viewing measurement
 
@@ -56,7 +59,7 @@ The player samples actual media-time progress rather than wall-clock time. Brows
 
 ## Data export
 
-Each participant can export their own session CSV from the completion screen. For the full study dataset, use Supabase Table Editor to export `experiment_sessions` as CSV. The `session_events` table contains event logs. Do not expose a public endpoint that downloads all participant records.
+Participants see only the thank-you screen after Production submission; the Admin dashboard is the researcher export surface. Admin supports separate Production/Test tabs and exports `ID, Gap, Appeal, D1–D5` plus the 22 construct items. Older 22-answer records are kept aligned with blank demographic columns. Do not expose a public endpoint that downloads all participant records.
 
 ## Acceptance test checklist
 
@@ -70,7 +73,7 @@ Run these tests in a staging project with test IDs before the main experiment:
 6. Pause and buffer the video; verify the mandatory countdown and voluntary timer stop.
 7. Hide the browser tab; verify playback pauses and the attempt is marked interrupted.
 8. Verify immediate skip gives approximately 0 seconds voluntary viewing; skip after 16 seconds gives approximately 6 seconds; full 40-second playback gives approximately 30 seconds.
-9. Exit before 10 seconds; verify `experiment_status=incomplete`, `ad_end_reason=interrupted`, and `voluntary_viewing_seconds=NULL`.
+9. Exit before 10 seconds; verify the attempt remains incomplete and is not counted among valid completed responses.
 10. Complete a valid session, then retry the same Participant ID; verify the completed session is not overwritten.
 11. Verify all four ad files have identical duration and the three pre-ad organic clips are identical and in the same order across groups.
 12. Export `experiment_sessions` from Supabase and verify each row's assigned group and factor values match the assignment.
