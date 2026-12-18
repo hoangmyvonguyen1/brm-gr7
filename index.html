@@ -224,13 +224,22 @@ function setupFeed(){
   if(!wheelGestureActive){
    wheelGestureActive=true;
    const direction=delta>0?1:-1;
-   goTo(targetIndex+direction);
+   // Derive the next card from the feed's actual position, not a possibly
+   // stale animation target. This prevents a desynced targetIndex trapping T2.
+   const actualIndex=nearestCardIndex();
+   currentIndex=actualIndex;
+   targetIndex=actualIndex;
+   goTo(actualIndex+direction);
   }
   if(wheelQuietTimer!==null)clearTimeout(wheelQuietTimer);
   wheelQuietTimer=setTimeout(()=>{
+   // Always reconcile the gesture lock with the card actually on screen.
+   const actualIndex=nearestCardIndex();
+   currentIndex=actualIndex;
+   targetIndex=actualIndex;
    wheelGestureActive=false;
    wheelQuietTimer=null;
-  },850);
+  },650);
  },{passive:false});
  function feedScreenIsActive(){return $("feedScreen").classList.contains("active")}
  // Touch scrolling remains native; scroll events synchronize the active clip.
