@@ -14,11 +14,11 @@ h1{font-size:29px;line-height:1.12;margin:12px 0}h2{font-size:22px;margin:8px 0 
 input[type=text]{width:100%;padding:14px;border-radius:10px;border:1px solid #414141;background:#1a1a1a;color:#fff;margin-top:8px}
 .question{background:#1b1b1b;padding:14px;border-radius:13px;margin:12px 0}.question label{display:block;margin-bottom:10px;font-weight:650}
 .scale{display:flex;justify-content:space-between;gap:6px}.scale label{font-size:12px;color:#ddd;display:grid;justify-items:center;gap:6px;flex:1}.scale-anchors{display:flex;justify-content:space-between;gap:12px;margin:8px 0 6px;font-size:12px;color:var(--muted)}.scale-anchors span{max-width:48%}.scale-anchors span:last-child{text-align:right}
-.feed-screen{padding:0!important;overflow:hidden!important;position:relative;display:none}.feed-screen.active{display:block;min-height:0}.feed-screen.active>.feed-topline{position:absolute;top:0;left:0;right:0;height:42px;z-index:10}.feed-screen.active>.feed{position:absolute;top:42px;left:0;right:0;bottom:0;width:100%;height:auto;min-height:0;flex:none}
-.feed-topline{height:42px;min-height:42px;flex:0 0 42px;position:relative;z-index:5;display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-weight:800;border-bottom:1px solid #222;background:#111;isolation:isolate}.sound-toggle{background:#292929;color:#fff;border:1px solid #555;border-radius:20px;padding:5px 11px;font-size:12px;font-weight:700}
-.feed{min-height:0;overflow:hidden;position:absolute;display:block;overscroll-behavior:contain;touch-action:none;scrollbar-width:none}
-.feed-track{display:block;width:100%;will-change:transform;transform:translate3d(0,0,0);transition:transform .42s cubic-bezier(.22,.75,.25,1)}
-.feed-card{display:flex;flex:none;width:100%;height:var(--feed-card-height,100%);min-height:var(--feed-card-height,100%);position:relative;display:flex;align-items:center;justify-content:center;text-align:center;padding:28px;overflow:hidden;background:radial-gradient(circle at 55% 35%,#714c8d 0,#302342 38%,#101010 78%)}
+.feed-screen{padding:0!important;overflow:hidden!important;flex-direction:column}.feed-screen.active{display:flex}
+.feed-topline{height:42px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-weight:800;border-bottom:1px solid #222}.sound-toggle{background:#292929;color:#fff;border:1px solid #555;border-radius:20px;padding:5px 11px;font-size:12px;font-weight:700}
+.feed{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;position:relative;overscroll-behavior:contain;touch-action:pan-y;scroll-snap-type:y mandatory;scrollbar-width:none}.feed::-webkit-scrollbar{display:none}
+.feed-track{display:block;width:100%;height:auto;will-change:auto;transform:none!important;transition:none!important}
+.feed-card{display:flex;flex:none;width:100%;height:var(--feed-card-height,100%);min-height:var(--feed-card-height,100%);scroll-snap-align:start;scroll-snap-stop:always;position:relative;display:flex;align-items:center;justify-content:center;text-align:center;padding:28px;overflow:hidden;background:radial-gradient(circle at 55% 35%,#714c8d 0,#302342 38%,#101010 78%)}
 @media(prefers-reduced-motion:reduce){.feed{scroll-behavior:auto}.feed-card.is-active{animation:none}}
 .feed-card.organic:nth-child(odd){background:radial-gradient(circle at 40% 30%,#6b5736 0,#30271e 42%,#101010 82%)}
 .feed-card.organic:nth-child(even){background:radial-gradient(circle at 60% 30%,#315e65 0,#1b3038 42%,#101010 82%)}
@@ -160,11 +160,9 @@ function pinFeedToAd(){const feed=$("feed"),card=$("adCard");programmaticScroll=
 function silenceFeedForSurvey(){audioEnabled=false;document.querySelectorAll("#feed video").forEach(v=>{v.pause();v.muted=true}) ;$("soundToggle").textContent="Âm thanh: TẮT 🔇";$("soundToggle").setAttribute("aria-pressed","false")}
 function checkFeedCompletion(){if(feedDone||!state.mandatoryReached||!state.adWasLeft)return;const last=$("organic-5");const box=last.getBoundingClientRect(),feedBox=$("feed").getBoundingClientRect();if(box.top<feedBox.bottom&&box.bottom>feedBox.top){feedDone=true;if(observer)observer.disconnect();silenceFeedForSurvey();stopSampler();show("surveyTransition","HOÀN THÀNH THÍ NGHIỆM");log("experiment_feed_completed")}}
 function setupFeed(){
- const feed=$("feed"),track=$("feedTrack"),cards=[...document.querySelectorAll(".feed-card")];
+ const feed=$("feed"),cards=[...document.querySelectorAll(".feed-card")];
+ let currentIndex=0,wheelLocked=false,wheelResetTimer=null,wheelAccum=0,scrollFallback=null;
  const adIndex=cards.findIndex(card=>card.id==="adCard");
- let currentIndex=0,animating=false,queuedDirection=0,transitionTimer=null;
- let wheelLocked=false,wheelQuietTimer=null,wheelAccumulator=0,touchStartY=null,touchStartX=null;
- function feedIsActive(){return $("feedScreen").classList.contains("active")}
  function pageHeight(){return Math.max(1,feed.clientHeight)}
  function sizeFeedCards(){
   const height=Math.round(feed.getBoundingClientRect().height);
@@ -177,56 +175,24 @@ function setupFeed(){
   });
   return true;
  }
- function setActive(index){
-  cards.forEach((card,i)=>card.classList.toggle("is-active",i===index));
- }
- function finishTransition(){
-  if(!animating)return;
-  animating=false;
-  if(transitionTimer!==null){clearTimeout(transitionTimer);transitionTimer=null}
-  if(currentIndex===cards.length-1)checkFeedCompletion();
-  if(queuedDirection!==0){
-   const direction=queuedDirection;
-   queuedDirection=0;
-   moveOne(direction);
-  }
- }
- function moveOne(direction){
-  const next=Math.max(0,Math.min(cards.length-1,currentIndex+direction));
-  if(!state.mandatoryReached&&next>adIndex)return false;
-  if(next===currentIndex)return false;
-  if(animating){queuedDirection=direction;return false}
-  currentIndex=next;
-  animating=true;
-  setActive(next);
-  const upcoming=cards[next+1]?.querySelector("video");
-  if(upcoming&&upcoming.readyState===0){upcoming.preload="auto";upcoming.load()}
-  const activeVideo=cards[next].querySelector("video");
+ function goTo(index){
+  index=Math.max(0,Math.min(cards.length-1,index));
+  if(!state.mandatoryReached&&index>adIndex)index=adIndex;
+  if(index===currentIndex)return false;
+  currentIndex=index;
+  const nextVideo=cards[index+1]?.querySelector("video");
+  if(nextVideo&&nextVideo.readyState===0){nextVideo.preload="auto";nextVideo.load()}
+  const activeVideo=cards[index].querySelector("video");
   if(activeVideo&&activeVideo.readyState===0){activeVideo.preload="auto";activeVideo.load()}
-  if(next>adIndex&&!state.adWasLeft){
-   state.adWasLeft=true;
-   $("adVideo").pause();stopSampler();log("ad_swiped_away");
+  if(index>adIndex&&!state.adWasLeft){
+   state.adWasLeft=true;$("adVideo").pause();stopSampler();log("ad_swiped_away");
   }
-  track.style.transform="translate3d(0,"+(-next*pageHeight())+"px,0)";
-  if(transitionTimer!==null)clearTimeout(transitionTimer);
-  transitionTimer=setTimeout(finishTransition,520);
+  feed.scrollTo({top:index*pageHeight(),behavior:"smooth"});
   return true;
  }
- function armWheelRelease(){
-  if(wheelQuietTimer!==null)clearTimeout(wheelQuietTimer);
-  wheelQuietTimer=setTimeout(()=>{
-   wheelLocked=false;
-   wheelAccumulator=0;
-   wheelQuietTimer=null;
-  },520);
- }
  sizeFeedCards();
- track.style.transition="none";
- track.style.transform="translate3d(0,0,0)";
- setActive(0);
- requestAnimationFrame(()=>requestAnimationFrame(()=>{
-  track.style.transition="transform .42s cubic-bezier(.22,.75,.25,1)";
- }));
+ feed.scrollTop=0;
+ cards.forEach((card,i)=>card.classList.toggle("is-active",i===0));
  [cards[0],cards[1]].forEach(card=>{
   const video=card?.querySelector("video");
   if(video){video.preload="auto";if(video.readyState===0)video.load()}
@@ -239,49 +205,47 @@ function setupFeed(){
    log("organic_video_error",{videoId:card.dataset.id,code:video.error?.code||null});
   });
  });
- // Capture wheel events above video elements. One continuous wheel/momentum
- // stream advances exactly one card; a fresh gesture can queue during animation.
- window.addEventListener("wheel",e=>{
-  if(!feedIsActive())return;
-  const scale=e.deltaMode===1?16:e.deltaMode===2?pageHeight():1;
-  const delta=e.deltaY*scale;
-  if(Math.abs(delta)<0.01)return;
+ function armWheelReset(){
+  if(wheelResetTimer!==null)clearTimeout(wheelResetTimer);
+  wheelResetTimer=setTimeout(()=>{
+   wheelLocked=false;wheelAccum=0;wheelResetTimer=null;
+  },520);
+ }
+ // Match the stable preview's native scroll-snap model: the browser owns
+ // vertical movement; wheel input is only gated to one card per gesture.
+ feed.addEventListener("wheel",e=>{
+  if(Math.abs(e.deltaY)<0.5)return;
   e.preventDefault();
-  armWheelRelease();
+  armWheelReset();
   if(wheelLocked)return;
-  wheelAccumulator+=delta;
-  if(Math.abs(wheelAccumulator)<2)return;
-  const direction=wheelAccumulator>0?1:-1;
-  wheelAccumulator=0;
-  wheelLocked=true;
-  moveOne(direction);
- },{passive:false,capture:true});
- feed.addEventListener("touchstart",e=>{
-  const touch=e.touches?.[0];
-  touchStartY=touch?.clientY??null;
-  touchStartX=touch?.clientX??null;
- },{passive:true});
- feed.addEventListener("touchmove",e=>{
-  if(touchStartY!==null)e.preventDefault();
+  wheelAccum+=e.deltaY;
+  if(Math.abs(wheelAccum)<24)return;
+  const direction=Math.sign(wheelAccum);
+  wheelAccum=0;
+  if(goTo(currentIndex+direction))wheelLocked=true;
  },{passive:false});
- feed.addEventListener("touchend",e=>{
-  const touch=e.changedTouches?.[0];
-  if(touch&&touchStartY!==null){
-   const dy=touchStartY-touch.clientY,dx=(touchStartX??touch.clientX)-touch.clientX;
-   if(Math.abs(dy)>40&&Math.abs(dy)>Math.abs(dx)*1.1)moveOne(dy>0?1:-1);
+ feed.addEventListener("scroll",()=>{
+  const next=Math.max(0,Math.min(cards.length-1,Math.round(feed.scrollTop/pageHeight())));
+  if(!state.mandatoryReached&&next>adIndex){
+   currentIndex=adIndex;
+   feed.scrollTo({top:adIndex*pageHeight(),behavior:"auto"});
+   cards.forEach((card,i)=>card.classList.toggle("is-active",i===adIndex));
+   return;
   }
-  touchStartY=null;touchStartX=null;
+  currentIndex=next;
+  cards.forEach((card,i)=>card.classList.toggle("is-active",i===next));
+  if(next>adIndex&&!state.adWasLeft){
+   state.adWasLeft=true;$("adVideo").pause();stopSampler();log("ad_swiped_away");
+  }
+  if(scrollFallback!==null)clearTimeout(scrollFallback);
+  scrollFallback=setTimeout(()=>{scrollFallback=null;if(currentIndex===cards.length-1)checkFeedCompletion()},450);
  },{passive:true});
  feed.addEventListener("keydown",e=>{
-  if(e.key==="ArrowDown"||e.key==="PageDown"){e.preventDefault();moveOne(1)}
-  else if(e.key==="ArrowUp"||e.key==="PageUp"){e.preventDefault();moveOne(-1)}
- });
- track.addEventListener("transitionend",e=>{
-  if(e.target===track&&e.propertyName==="transform")finishTransition();
+  if(e.key==="ArrowDown"||e.key==="PageDown"){e.preventDefault();goTo(currentIndex+1)}
+  else if(e.key==="ArrowUp"||e.key==="PageUp"){e.preventDefault();goTo(currentIndex-1)}
  });
  observer=new IntersectionObserver(entries=>{
-  const feedRect=feed.getBoundingClientRect();
-  let active=null,activeRatio=0;
+  const feedRect=feed.getBoundingClientRect();let active=null,activeRatio=0;
   cards.forEach(card=>{
    const rect=card.getBoundingClientRect();
    const visibleH=Math.max(0,Math.min(rect.bottom,feedRect.bottom)-Math.max(rect.top,feedRect.top));
@@ -289,12 +253,11 @@ function setupFeed(){
    if(ratio>activeRatio){activeRatio=ratio;active=card}
   });
   cards.forEach(card=>{
-   const isCurrent=card===active&&activeRatio>=.6;
-   const video=card.querySelector("video");
+   const isCurrent=card===active&&activeRatio>=.6,video=card.querySelector("video");
    if(!video)return;
    const isActive=isCurrent&&document.visibilityState==="visible";
    if(!isActive){video.pause();video.muted=true;return}
-   const activeIdx=cards.indexOf(card),upcoming=cards[activeIdx+1]?.querySelector("video");
+   const activeIndex=cards.indexOf(card),upcoming=cards[activeIndex+1]?.querySelector("video");
    if(upcoming&&upcoming.preload!=="auto"){upcoming.preload="auto";if(upcoming.readyState===0)upcoming.load()}
    video.muted=!audioEnabled;
    if(video.readyState===0)video.load();
@@ -309,14 +272,10 @@ function setupFeed(){
  },{root:feed,threshold:[0,.6,1]});
  cards.forEach(card=>observer.observe(card));
  window.addEventListener("resize",()=>{
-  if(sizeFeedCards()){
-   track.style.transition="none";
-   track.style.transform="translate3d(0,"+(-currentIndex*pageHeight())+"px,0)";
-   requestAnimationFrame(()=>{track.style.transition="transform .42s cubic-bezier(.22,.75,.25,1)"});
-  }
+  const index=currentIndex;
+  if(sizeFeedCards())feed.scrollTo({top:index*pageHeight(),behavior:"auto"});
  });
 }
-
 async function saveSession(status,finished=false){if(!supabase||!state.sessionId)return false;if(state.saveDone&&status==="completed")return false;const payload={experiment_status:status,ad_video_id:state.adVideoId,mandatory_exposure_met:state.mandatoryReached,survey_answers:state.answers,started_at:state.startedAt,finished_at:finished?state.finishedAt:null};const rpc=IS_TEST_MODE?"save_test_experiment_session":"save_experiment_session";const {data,error}=await supabase.rpc(rpc,{p_session_id:state.sessionId,p_payload:payload});if(error){console.error(error);return false}if(status==="completed")state.saveDone=true;return data!==false}
 function getOrCreateToken(){const key=IS_TEST_MODE?"brm_gr7_test_assignment_token":"brm_gr7_assignment_token";if(IS_TEST_MODE){const token="preview-test-"+crypto.randomUUID();localStorage.setItem(key,token);return token}let token=localStorage.getItem(key);if(!token){token="token-"+crypto.randomUUID();localStorage.setItem(key,token)}return token}
 $("start").onclick=async()=>{$("start").disabled=true;$("start").textContent="Đang kết nối…";let createSupabaseClient;try{createSupabaseClient=await loadSupabaseLibrary()}catch(e){$("setupError").hidden=false;$("setupError").textContent=e.message;$("start").disabled=false;$("start").textContent="Vào bảng tin";return}if(!configReady()){$("setupError").hidden=false;$("setupError").textContent="Website chưa được cấu hình Supabase."; $("start").disabled=false;$("start").textContent="Vào bảng tin";return}let token;try{token=getOrCreateToken()}catch(e){$("setupError").hidden=false;$("setupError").textContent="Trình duyệt cần bật local storage để lưu phiên ẩn danh.";return}$("start").disabled=true;$("start").textContent="Đang phân nhóm…";try{supabase=createSupabaseClient(SUPABASE_URL,SUPABASE_ANON_KEY);let assignment=await supabase.rpc(IS_TEST_MODE?"assign_test_participant":"assign_experiment_participant",{p_participant_id:token});if(assignment.error)throw assignment.error;let a=Array.isArray(assignment.data)?assignment.data[0]:assignment.data;if(!a)throw new Error("Không nhận được phân nhóm");if(a.session_status==="completed"){token=(IS_TEST_MODE?"preview-test-":"token-")+crypto.randomUUID();localStorage.setItem(IS_TEST_MODE?"brm_gr7_test_assignment_token":"brm_gr7_assignment_token",token);assignment=await supabase.rpc(IS_TEST_MODE?"assign_test_participant":"assign_experiment_participant",{p_participant_id:token});if(assignment.error)throw assignment.error;a=Array.isArray(assignment.data)?assignment.data[0]:assignment.data;if(!a||a.session_status==="completed")throw new Error("Không tạo được lượt tham gia mới. Vui lòng thử lại.")}Object.assign(state,{participantId:a.participant_id,sessionId:a.session_id,group:a.assigned_group,informationGap:a.information_gap,messageAppeal:a.message_appeal});const stimulus=AD_STIMULI[state.group];if(!stimulus)throw new Error("Nhóm thử nghiệm không hợp lệ");state.adVideoId=stimulus.videoId;$("adCaption").textContent=stimulus.caption;$("adVideo").src=stimulus.src;$("adVideo").muted=!audioEnabled;$("adVideo").load();show("feedScreen","BẢNG TIN VIDEO");setupFeed()}catch(e){console.error(e);$("setupError").hidden=false;$("setupError").textContent="Không thể bắt đầu: "+(e.message||"Lỗi kết nối");$("start").disabled=false;$("start").textContent="Vào bảng tin"}};
