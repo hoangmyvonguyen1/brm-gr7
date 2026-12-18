@@ -209,21 +209,19 @@ function setupFeed(){
   let touchStartY=null;
   feed.addEventListener("wheel",e=>{
    if(Math.abs(e.deltaY)<=Math.abs(e.deltaX)||Math.abs(e.deltaY)<2)return;
-   if(wheelGestureActive){e.preventDefault()}
-   else{
+   e.preventDefault();
+   if(!wheelGestureActive){
     const direction=e.deltaY>0?1:-1;
     if(!goTo(currentIndex+direction))return;
-    e.preventDefault();
     wheelGestureActive=true;
-    wheelQuiet=false;
-    wheelScrollSettled=false;
    }
+   wheelQuiet=false;
    if(wheelQuietTimer!==null)clearTimeout(wheelQuietTimer);
    wheelQuietTimer=setTimeout(()=>{
     wheelQuiet=true;
     wheelQuietTimer=null;
     releaseWheelGesture();
-   },550);
+   },300);
   },{passive:false});
   feed.addEventListener("touchstart",e=>{
    touchStartY=e.touches?.[0]?.clientY??null;
@@ -249,7 +247,7 @@ function setupFeed(){
    finishScroll();
    wheelScrollSettled=true;
    releaseWheelGesture();
-  },350);
+  },180);
   if(scrollFallback!==null)clearTimeout(scrollFallback);
   scrollFallback=setTimeout(()=>{scrollFallback=null;if(nearestCardIndex()===cards.length-1)checkFeedCompletion()},500);
  },{passive:true});
