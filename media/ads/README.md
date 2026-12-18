@@ -1,0 +1,1 @@
+Upload the four approved 40-second experimental advertisement videos here as G1.mp4, G2.mp4, G3.mp4, and G4.mp4. Keep duration, encoding, aspect ratio, audio policy, and export settings consistent across all four files. Do not collect real participant data until all files are present and verified.

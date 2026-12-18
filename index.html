@@ -1,229 +1,218 @@
 <!doctype html>
-<html lang="vi">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BRM - GR 7</title>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BRM GR7 | Bảng tin nghiên cứu</title>
 <style>
-:root{--bg:#090909;--panel:#171717;--muted:#a5a5a5;--accent:#fe2c55;--cyan:#25f4ee}
-*{box-sizing:border-box}body{margin:0;background:#080808;color:#fff;font:15px/1.45 Inter,system-ui,-apple-system,Segoe UI,sans-serif}
-button,input{font:inherit}button{cursor:pointer;border:0;border-radius:10px;padding:12px 18px;font-weight:700}
-.app{min-height:100vh;display:grid;place-items:center;padding:18px}
-.phone{width:min(100%,430px);min-height:min(850px,calc(100vh - 36px));background:#101010;border:1px solid #292929;border-radius:28px;overflow:hidden;position:relative;box-shadow:0 20px 80px #0009}
-.top{height:58px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;border-bottom:1px solid #262626;background:#111}
-.brand{font-weight:900;letter-spacing:.4px}.brand span{color:var(--accent)}.step{font-size:12px;color:var(--muted)}
-.screen{display:none;padding:24px 20px 28px}.screen.active{display:block}
+:root{--bg:#080808;--panel:#171717;--muted:#aaa;--accent:#fe2c55}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#fff;font:15px/1.45 Inter,system-ui,sans-serif}
+button,input{font:inherit}button{cursor:pointer;border:0;border-radius:12px;padding:13px 18px;font-weight:750}
+.app{min-height:100vh;display:grid;place-items:center;padding:16px}.phone{width:min(100%,430px);height:min(900px,calc(100vh - 32px));min-height:650px;background:#101010;border:1px solid #292929;border-radius:28px;overflow:hidden;position:relative;box-shadow:0 20px 80px #0009;display:flex;flex-direction:column}
+.top{height:58px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 18px;border-bottom:1px solid #262626;background:#111;z-index:3}
+.brand{font-weight:900}.brand span{color:var(--accent)}.step{font-size:12px;color:var(--muted)}
+.screen{display:none;flex:1;min-height:0;padding:24px 20px 28px;overflow:auto}.screen.active{display:block}
 h1{font-size:29px;line-height:1.12;margin:12px 0}h2{font-size:22px;margin:8px 0 14px}p{color:#c7c7c7}
-.small{font-size:12px;color:var(--muted)}.primary{background:var(--accent);color:white;width:100%;margin-top:16px}.secondary{background:#292929;color:#fff;width:100%;margin-top:10px}
+.small{font-size:12px;color:var(--muted)}.primary{background:var(--accent);color:#fff;width:100%;margin-top:16px}.secondary{background:#292929;color:#fff;width:100%;margin-top:10px}
 input[type=text]{width:100%;padding:14px;border-radius:10px;border:1px solid #414141;background:#1a1a1a;color:#fff;margin-top:8px}
-.feed{padding:0;height:calc(min(850px,100vh - 94px) - 58px);min-height:650px;position:relative;background:#151515;overflow:hidden}
-.video{position:absolute;inset:0;background:radial-gradient(circle at 60% 35%,#714c8d 0,#302342 35%,#101010 76%);display:flex;align-items:center;justify-content:center;text-align:center;padding:28px}
-.video.util{background:radial-gradient(circle at 55% 35%,#3c7e85 0,#1d3c4a 38%,#101010 78%)}
-.mock-content{max-width:290px}.mock-content .eyebrow{font-size:11px;letter-spacing:2px;color:#eee9}.mock-content .big{font-size:38px;font-weight:900;line-height:1.02;margin:14px 0;text-shadow:0 3px 20px #0008}.mock-content .sub{font-size:14px;color:#eee}
-.feed-head{position:absolute;top:14px;left:0;right:0;text-align:center;font-weight:800;text-shadow:0 1px 8px #000}
-.feed-bottom{position:absolute;left:18px;right:78px;bottom:26px;text-shadow:0 1px 8px #000}.feed-bottom strong{display:block;margin-bottom:7px}
-.actions{position:absolute;right:14px;bottom:30px;display:grid;gap:18px;text-align:center}.action{font-size:22px}.action small{display:block;font-size:10px}
-.overlay-note{position:absolute;top:58px;left:16px;right:16px;background:#0009;padding:10px;border-radius:10px;font-size:12px;text-align:center}
 .question{background:#1b1b1b;padding:14px;border-radius:13px;margin:12px 0}.question label{display:block;margin-bottom:10px;font-weight:650}
-.scale{display:flex;justify-content:space-between;gap:6px}.scale label{font-size:12px;color:#ddd;display:grid;justify-items:center;gap:6px;flex:1}.scale input{accent-color:var(--accent)}
-.choice{display:flex;gap:10px;align-items:flex-start;background:#1b1b1b;padding:13px;border-radius:12px;margin:10px 0}.choice input{margin-top:4px;accent-color:var(--accent)}
-.timer{font-size:42px;font-weight:900;text-align:center;margin:24px 0}.watch-card{height:340px;border-radius:18px;background:linear-gradient(145deg,#252525,#101010);display:grid;place-items:center;text-align:center;padding:25px}
+.scale{display:flex;justify-content:space-between;gap:6px}.scale label{font-size:12px;color:#ddd;display:grid;justify-items:center;gap:6px;flex:1}.scale-anchors{display:flex;justify-content:space-between;gap:12px;margin:8px 0 6px;font-size:12px;color:var(--muted)}.scale-anchors span{max-width:48%}.scale-anchors span:last-child{text-align:right}
+.feed-screen{padding:0!important;overflow:hidden!important;flex-direction:column}.feed-screen.active{display:flex}
+.feed-topline{height:42px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-weight:800;border-bottom:1px solid #222}.sound-toggle{background:#292929;color:#fff;border:1px solid #555;border-radius:20px;padding:5px 11px;font-size:12px;font-weight:700}
+.feed{flex:1;min-height:0;overflow:hidden;position:relative;overscroll-behavior:contain;touch-action:pan-y}
+.feed-track{height:100%;display:flex;flex-direction:column;will-change:transform;transition:transform .56s cubic-bezier(.22,.75,.25,1)}
+.feed-card{flex:0 0 100%;height:100%;min-height:100%;position:relative;display:flex;align-items:center;justify-content:center;text-align:center;padding:28px;overflow:hidden;background:radial-gradient(circle at 55% 35%,#714c8d 0,#302342 38%,#101010 78%)}
+@media(prefers-reduced-motion:reduce){.feed{scroll-behavior:auto}.feed-card.is-active{animation:none}}
+.feed-card.organic:nth-child(odd){background:radial-gradient(circle at 40% 30%,#6b5736 0,#30271e 42%,#101010 82%)}
+.feed-card.organic:nth-child(even){background:radial-gradient(circle at 60% 30%,#315e65 0,#1b3038 42%,#101010 82%)}
+.mock-content{max-width:290px;position:relative;z-index:1}.organic-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;background:#171717}.feed-card:has(.organic-video)::after{content:"";position:absolute;inset:0;background:#0005;z-index:0;pointer-events:none}.eyebrow{font-size:11px;letter-spacing:2px;color:#eee9}.big{font-size:34px;font-weight:900;line-height:1.03;margin:14px 0;text-shadow:0 3px 20px #0008}.sub{font-size:14px;color:#eee}
+.feed-head{position:absolute;top:14px;left:0;right:0;text-align:center;font-weight:800;text-shadow:0 1px 8px #000}
+.feed-bottom{position:absolute;left:18px;right:78px;bottom:24px;text-align:left;text-shadow:0 1px 8px #000}.feed-bottom strong{display:block;margin-bottom:7px}
+.actions{position:absolute;right:14px;bottom:28px;display:grid;gap:18px;text-align:center}.action{font-size:22px}.action small{display:block;font-size:10px}
+.ad-tag{position:absolute;top:52px;left:16px;background:#0009;border:1px solid #ffffff33;border-radius:5px;padding:4px 8px;font-size:10px;font-weight:800;letter-spacing:1px}
+.ad-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#151515}
+.ad-shade{position:absolute;inset:0;background:linear-gradient(0deg,#0009,transparent 40%,#0005);pointer-events:none}
+.ad-overlay{position:absolute;z-index:2;left:16px;right:16px;bottom:105px;text-align:center}
+.ad-overlay button{width:auto;min-width:150px;background:var(--accent);color:#fff}
+.ad-status{display:inline-block;background:#000b;padding:7px 11px;border-radius:20px;font-size:12px;margin-bottom:9px}
+.feed-footer{display:none!important}
 .footer{padding:14px 20px;color:#777;font-size:10px;text-align:center;border-top:1px solid #222}
-@media(max-width:480px){.app{padding:0}.phone{width:100%;min-height:100vh;border:0;border-radius:0}.feed{height:calc(100vh - 58px);min-height:600px}}
-</style>
-</head>
-<body>
-<div class="app"><main class="phone">
-<header class="top"><div class="brand">BRM <span>-</span> GR 7</div><div class="step" id="step">WELCOME</div></header>
-
+.error{color:#ff8c9f;background:#32141b;border:1px solid #74303e;padding:12px;border-radius:10px;margin:12px 0}
+.screen.public-completion{display:flex;flex-direction:column;justify-content:center;text-align:center;align-items:center;padding:36px 28px}.public-completion h1{font-size:30px}.public-completion p{max-width:310px;line-height:1.65}.completion-mark{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;background:#173d2a;color:#75e0a0;font-size:30px;font-weight:900;margin:0 auto 18px}.public-completion .small{letter-spacing:1.5px}@media(max-width:480px){.app{padding:0}.phone{width:100%;height:100dvh;min-height:600px;border:0;border-radius:0}}
+.demographic-options{display:grid;grid-template-columns:1fr;gap:9px;margin-top:12px}.demographic-option{display:flex;align-items:center;gap:10px;padding:11px 12px;border:1px solid var(--border,#ddd);border-radius:10px;cursor:pointer}.demographic-option input{width:18px;height:18px;flex:0 0 auto}</style></head><body><div class="app"><main class="phone">
+<header class="top"><div class="brand">BRM <span>-</span> GR 7</div><div class="step" id="step">CHÀO MỪNG</div></header>
 <section class="screen active" id="welcome">
-<p class="small">RESEARCH STUDY · PARTICIPANT EXPERIENCE</p>
-<h1>Welcome to<br>BRM - GR 7</h1>
-<p>Thank you for taking part in this study. You will see a short-form video experience and answer a few questions about your impressions.</p>
-<div class="question"><label for="pid">Participant ID</label><input id="pid" type="text" placeholder="Enter your assigned participant ID"></div>
-<p class="small">Please use the participant ID provided by the researcher. Your responses should be based on your own experience.</p>
-<button class="primary" id="start">Start experience</button>
-<p class="small">Prototype notice: this version assigns one of four experimental groups and stores data only in this browser. It is not yet connected to a secure central database.</p>
+<p class="small">NGHIÊN CỨU · TRẢI NGHIỆM NGƯỜI THAM GIA</p><h1>Chào mừng đến với<br>BRM - GR 7</h1>
+<p>Bạn sẽ xem một bảng tin video ngắn mô phỏng, sau đó trả lời một số câu hỏi về trải nghiệm của mình.</p>
+<div class="small">Phiên tham gia sẽ bắt đầu tự động. Một mã tham gia ẩn danh sẽ được tạo để giữ nguyên nhóm thử nghiệm nếu bạn tải lại hoặc mở lại trang này trên cùng trình duyệt.</div>
+<div id="setupError" class="error" hidden></div>
+<button class="primary" id="start">Vào bảng tin</button>
+<p class="small" id="environmentNotice">Đây là phiên bản thử nghiệm phục vụ nghiên cứu. Nội dung video và cấu hình hệ thống cần được hoàn thiện trước khi triển khai khảo sát chính thức.</p>
 </section>
-
-<section class="screen feed" id="hook">
-<div class="video" id="video">
- <div class="mock-content"><div class="eyebrow">A SHORT-FORM VIDEO</div><div class="big" id="hookTitle">WAIT… WHAT HAPPENS NEXT?</div><div class="sub" id="hookSub">A sample creative placeholder</div></div>
+<section class="screen feed-screen" id="feedScreen">
+<div class="feed-topline"><span>Dành cho bạn</span><button type="button" class="sound-toggle" id="soundToggle" aria-pressed="false">Âm thanh: TẮT 🔇</button></div><div class="feed" id="feed"><div class="feed-track" id="feedTrack">
+<div class="feed-card organic" data-kind="organic" data-id="organic-1"><video class="organic-video" src="/media/organic/snaptik.vn_7706334296591666450.mp4" playsinline muted loop preload="none"></video><div class="feed-head">Dành cho bạn</div><div class="feed-bottom"><strong>@creator_one</strong><span>Một khoảnh khắc thường ngày…</span></div><div class="actions"><div class="action">♡<small>Thích</small></div><div class="action">◯<small>Bình luận</small></div><div class="action">↗<small>Chia sẻ</small></div></div></div>
+<div class="feed-card organic" data-kind="organic" data-id="organic-2"><video class="organic-video" src="/media/organic/snaptik.vn_7701326004677086485.mp4" playsinline muted loop preload="none"></video><div class="feed-head">Dành cho bạn</div><div class="feed-bottom"><strong>@creator_two</strong><span>Một mẹo hữu ích từ cộng đồng…</span></div><div class="actions"><div class="action">♡<small>Thích</small></div><div class="action">◯<small>Bình luận</small></div><div class="action">↗<small>Chia sẻ</small></div></div></div>
+<div class="feed-card organic" data-kind="organic" data-id="organic-3"><video class="organic-video" src="/media/organic/snaptik.vn_7718707418791742728.mp4" playsinline muted loop preload="none"></video><div class="feed-head">Dành cho bạn</div><div class="feed-bottom"><strong>@creator_three</strong><span>Thêm một video nữa…</span></div><div class="actions"><div class="action">♡<small>Thích</small></div><div class="action">◯<small>Bình luận</small></div><div class="action">↗<small>Chia sẻ</small></div></div></div>
+<div class="feed-card" id="adCard" data-kind="ad" data-id="experimental-ad">
+<video id="adVideo" class="ad-video" playsinline muted preload="auto" controlslist="nodownload noplaybackrate noremoteplayback" disablepictureinpicture disableremoteplayback></video><div class="ad-shade"></div>
+<div class="feed-head">Dành cho bạn</div><div class="ad-tag" >Quảng cáo</div>
+<div class="ad-overlay"><div class="ad-status" id="adStatus">Quảng cáo · Đang chuẩn bị</div></div>
+<div class="feed-bottom"><strong>@nhghuy_</strong><span id="adCaption" style="white-space:pre-line">Video quảng cáo</span></div>
+<div class="actions"><div class="action">♡<small>Thích</small></div><div class="action">◯<small>Bình luận</small></div><div class="action">↗<small>Chia sẻ</small></div></div>
 </div>
-<div class="feed-head">For You</div>
-<div class="overlay-note">Placeholder creative only. Replace with the approved experimental video before data collection.</div>
-<div class="feed-bottom"><strong>@brand_demo</strong><span id="caption">Something unexpected is about to happen…</span></div>
-<div class="actions"><div class="action">♡<small>Like</small></div><div class="action">◯<small>Comment</small></div><div class="action">↗<small>Share</small></div></div>
+<div class="feed-card organic" data-kind="organic" data-id="organic-4"><video class="organic-video" src="/media/organic/snaptik.vn_7678156815376370945.mp4" playsinline muted loop preload="none"></video><div class="feed-head">Dành cho bạn</div><div class="feed-bottom"><strong>@creator_four</strong><span>Tiếp tục xem bảng tin…</span></div><div class="actions"><div class="action">♡<small>Thích</small></div><div class="action">◯<small>Bình luận</small></div><div class="action">↗<small>Chia sẻ</small></div></div></div>
+<div class="feed-card organic" id="organic-5" data-kind="organic" data-id="organic-5"><video class="organic-video" src="/media/organic/snaptik.vn_7505131631561182495.mp4" playsinline muted loop preload="none"></video><div class="feed-head">Dành cho bạn</div><div class="feed-bottom"><strong>@creator_five</strong><span>Cảm ơn bạn đã theo dõi…</span></div><div class="actions"><div class="action">♡<small>Thích</small></div><div class="action">◯<small>Bình luận</small></div><div class="action">↗<small>Chia sẻ</small></div></div></div>
+</div>
+</div>
+<div class="feed-footer"><p class="small" id="feedHint">Đang tải quảng cáo…</p><p class="small" id="countdown" aria-live="polite">Quảng cáo sẽ mở thao tác lướt sau 10 giây</p></div>
 </section>
-
-<section class="screen" id="survey">
-<p class="small">PART 2 · YOUR IMPRESSION</p><h2>Please answer based on how you feel right now.</h2>
-<p>Indicate how much you agree with each statement. These are editable draft items and must be replaced with the researcher's approved, validated scale before data collection.</p>
-<div id="items"></div>
-<button class="primary" id="submitSurvey">Continue</button>
-</section>
-
-<section class="screen" id="voluntary">
-<p class="small">PART 3 · OPTIONAL CONTINUATION</p><h2>Would you like to watch the rest?</h2>
-<p>You may choose to continue watching or finish the experience. There is no right or wrong choice.</p>
-<div class="watch-card"><div><div style="font-size:42px">▶</div><strong>Full video placeholder</strong><p class="small">The complete advertisement will be placed here.</p></div></div>
-<button class="primary" id="watch">Watch the rest</button>
-<button class="secondary" id="finishNow">Finish now</button>
-</section>
-
-<section class="screen" id="watching">
-<p class="small">PART 4 · VOLUNTARY VIEWING</p><h2>Now playing</h2>
-<div class="watch-card"><div><div style="font-size:42px">▶</div><strong>Full video placeholder</strong><p class="small">Replace with the complete ad video.</p></div></div>
-<div class="timer" id="timer">00:00</div>
-<p class="small" style="text-align:center">Prototype viewing time: elapsed time while this page is visible.</p>
-<button class="primary" id="endWatch">Finish viewing</button>
-</section>
-
-<section class="screen" id="done">
-<p class="small">COMPLETE</p><h1>Thank you!</h1><p>Your prototype session has ended.</p>
-<div class="question" id="summary"></div>
-<button class="primary" id="export">Export this session (CSV)</button>
-<button class="secondary" id="restart">Start another test session</button>
-</section>
-<div class="footer">BRM - GR 7 · Research prototype</div>
+<section class="screen" id="surveyTransition"><div class="completion-mark" aria-hidden="true">✓</div><p class="small">HOÀN THÀNH PHẦN THÍ NGHIỆM</p><h1>Bạn đã hoàn thành phần thí nghiệm!</h1><p>Bây giờ, bạn sẽ chuyển sang phần khảo sát để chia sẻ cảm nhận của mình về những video vừa xem.</p><button class="primary" id="goToSurvey">Tiếp tục đến khảo sát</button></section>
+<section class="screen" id="survey"><p class="small">BẢNG CÂU HỎI KHẢO SÁT</p><h2>Vui lòng trả lời tất cả các câu hỏi dưới đây.</h2><p class="small">Tất cả câu hỏi đều sử dụng thang đo 7 điểm (1–7). Với câu phát biểu, 1 = Hoàn toàn không đồng ý và 7 = Hoàn toàn đồng ý. Với cặp từ đối lập, 1 tương ứng mô tả bên trái và 7 tương ứng mô tả bên phải.</p><div id="items"></div><button class="primary" id="submitSurvey">Hoàn tất</button></section>
+<section class="screen" id="done"><p class="small">HOÀN THÀNH</p><h1>Cảm ơn bạn!</h1><p id="saveStatus">Câu trả lời của bạn đang được lưu.</p><div class="question" id="summary"></div><button class="primary" id="export">Xuất dữ liệu phiên này (CSV)</button></section>
+<div class="footer">BRM - GR 7 · Nghiên cứu bảng tin mô phỏng</div>
 </main></div>
+
 <script>
-const state={
- participantId:"",groupId:"",condition:"",hookVersion:"",
- hookStart:null,hookDurationMs:null,answers:[],
- voluntaryChoice:"",voluntaryStart:null,voluntaryDurationMs:0,finishedAt:null
+// Supabase publishable key; never put service_role keys in browser code.
+const SUPABASE_URL="https://vktsrszqjtiwjovvokxn.supabase.co";
+const SUPABASE_ANON_KEY="sb_publishable_tyDlRyNpE8w-Ponkd2KZMg_O-Hr9gKo";
+const REQUIRED_SECONDS=10;
+const IS_TEST_MODE=new URLSearchParams(location.search).get("mode")==="test" || location.hostname.includes("-git-feature-randomization-voluntary-viewing-");
+const AD_STIMULI={
+ G1:{videoId:"ad-G1-low-hedonic",src:"/media/ads/Low%20Information%20Gap%20-%20HEDONIC%20(%20Hook%20).mov",caption:"Có đôi Onitsuka màu vintage này là khỏi lo phối đồ, jeans, váy hay đồ thể thao gì cũng đẹp ✨\n#onitsukatiger #mexico66 #onitsuka #mexico66sd"},
+ G2:{videoId:"ad-G2-high-hedonic",src:"/media/ads/High%20Information%20Gap%20-%20HEDONIC%20(%20Hook%20).mov.mov",caption:"Đôi Onitsuka này có gì mà mang đi đâu cũng bị ngó vậy ta? Đợi cuối video nha 👀\n#onitsukatiger #mexico66 #onitsuka #mexico66sd"},
+ G3:{videoId:"ad-G3-low-utilitarian",src:"/media/ads/Low%20Information%20Gap%20-%20Utilitarian.mp4",caption:"Mang Onitsuka đi học từ sáng tới chiều mà chân vẫn khỏe re, đế êm, nhẹ, bám đường cực ổn 👟\n#onitsukatiger #mexico66 #onitsuka #mexico66sd"},
+ G4:{videoId:"ad-G4-high-utilitarian",src:"/media/ads/High%20Information%20Gap%20-%20UTILITARIAN%20(%20Hook%20).mov",caption:"Đừng mua Onitsuka nếu chưa biết điều này về nó 😙\n#onitsukatiger #mexico66 #onitsuka #mexico66sd"}
 };
-const $=id=>document.getElementById(id);
-let hookTimeout=null,watchFrame=null,watchStartWall=null;
-function show(id,label){
- document.querySelectorAll(".screen").forEach(x=>x.classList.remove("active"));
- $(id).classList.add("active");$("step").textContent=label;
-}
-function fmt(ms){
- const s=Math.max(0,Math.floor(ms/1000));
- return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
-}
-const draftItems=[
- "I feel curious about what happens next.",
- "I want to find out more about what I have just seen.",
- "I feel a desire to continue watching."
+const surveySections=[
+ {title:"PHẦN 0 · THÔNG TIN NHÂN KHẨU HỌC",instruction:"Vui lòng chọn câu trả lời phù hợp nhất với bạn.",type:"demographic",items:[
+  {question:"Bạn thuộc nhóm tuổi nào sau đây?",options:["18–20 tuổi","21–23 tuổi","24–26 tuổi","27–29 tuổi"]},
+  {question:"Giới tính của bạn là gì?",options:["Nam","Nữ","Khác","Không muốn tiết lộ"]},
+  {question:"Tình trạng học tập/làm việc hiện tại của bạn là gì?",options:["Học sinh/Sinh viên","Đang đi làm","Vừa học vừa làm","Khác"]},
+  {question:"Bạn thường xem video ngắn trên các nền tảng như TikTok, Facebook Reels hoặc YouTube Shorts với tần suất như thế nào?",options:["Không bao giờ","Ít hơn một lần mỗi tuần","Khoảng một lần mỗi tuần","Vài lần mỗi tuần","Hằng ngày"]},
+  {question:"Trước khi tham gia nghiên cứu này, bạn đã biết đến thương hiệu Onitsuka Tiger chưa?",options:["Đã biết","Chưa biết","Không chắc chắn"]}
+ ]},
+
+ {title:"PHẦN 1 · INFORMATION GAP",instruction:"Dựa trên 10 giây đầu tiên của quảng cáo vừa xem, hãy cho biết mức độ đồng ý với các phát biểu sau.",type:"likert",items:[
+  "Phần mở đầu nhắc đến một điểm nổi bật của đôi giày nhưng chưa giải thích rõ.",
+  "Sau khi xem phần mở đầu, tôi vẫn cảm thấy còn thiếu thông tin để hiểu rõ nội dung quan trọng được giới thiệu.",
+  "Phần mở đầu đã cho biết rõ điều mà quảng cáo muốn giới thiệu về đôi giày."
+ ]},
+ {title:"PHẦN 2 · CURIOSITY",instruction:"Dựa trên quảng cáo video bạn vừa xem, hãy cho biết mức độ đồng ý của bạn với các phát biểu sau về sự tò mò đối với nội dung quảng cáo.",type:"likert",items:[
+  "Tôi muốn khám phá nội dung của quảng cáo này sâu hơn.",
+  "Nội dung được giới thiệu trong quảng cáo này khiến tôi cảm thấy rất cuốn hút và muốn tìm hiểu thêm.",
+  "Tôi thực sự tò mò muốn biết thêm về nội dung của quảng cáo này.",
+  "Tôi cảm thấy hứng thú khi tìm hiểu sâu hơn về nội dung của quảng cáo này.",
+  "Tôi có mong muốn tìm hiểu thêm về nội dung được giới thiệu trong quảng cáo này.",
+  "Tôi cảm thấy ít tò mò về nội dung của quảng cáo này."
+ ]},
+ {title:"PHẦN 3 · PRODUCT PERCEPTION",instruction:"Dựa trên 10 giây đầu tiên của quảng cáo vừa xem, bạn cảm nhận như thế nào về đôi giày được giới thiệu? Với mỗi cặp từ dưới đây, hãy chọn một mức từ 1 đến 7 phù hợp nhất với cảm nhận của bạn. Điểm 1 tương ứng với mô tả bên trái và điểm 7 tương ứng với mô tả bên phải.",type:"semantic",subsections:[
+  {title:"A. Hedonic Dimension – Khía cạnh cảm xúc/trải nghiệm",items:[
+   ["Không vui","Vui"],["Nhàm chán","Hào hứng"],["Không mang lại sự thích thú","Mang lại sự thích thú"],["Không gây phấn khích","Gây phấn khích"],["Không mang lại cảm giác tận hưởng","Mang lại cảm giác tận hưởng"]
+  ]},
+  {title:"B. Utilitarian Dimension – Khía cạnh công dụng/chức năng",items:[
+   ["Không hiệu quả","Hiệu quả"],["Không hữu ích","Hữu ích"],["Không đáp ứng chức năng sử dụng","Đáp ứng chức năng sử dụng"],["Không cần thiết","Cần thiết"],["Không thiết thực","Thiết thực"]
+  ]}
+ ]},
+ {title:"PHẦN 4 · VOLUNTARY VIEWING INTENTION",instruction:"Hãy nhớ lại thời điểm bạn được phép vuốt lên để bỏ qua quảng cáo. Khi đó, bạn cảm thấy khả năng mình sẽ tiếp tục xem phần còn lại của quảng cáo ở mức nào? Với mỗi cặp từ dưới đây, hãy chọn một mức từ 1 đến 7 phù hợp nhất với cảm nhận của bạn. Điểm 1 tương ứng với mô tả bên trái và điểm 7 tương ứng với mô tả bên phải.",type:"semantic",items:[
+  ["Rất ít khả năng","Rất nhiều khả năng"],["Xác suất thấp","Xác suất cao"],["Hoàn toàn không thể","Hoàn toàn có thể"]
+ ]}
 ];
+const surveyItemCount=27;
+const $=id=>document.getElementById(id);
+const state={participantId:"",sessionId:"",group:"",informationGap:"",messageAppeal:"",adVideoId:"",mandatoryReached:false,watchSeconds:0,adWasLeft:false,answers:[],startedAt:null,finishedAt:null,saveDone:false,events:[]};
+let supabase=null,observer=null,lastMediaTime=null,raf=null,adEntered=false,feedDone=false,programmaticScroll=false,audioEnabled=false;
+function show(id,label){document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));$(id).classList.add("active");$("step").textContent=label}
+if(IS_TEST_MODE){$("environmentNotice").textContent="MÔI TRƯỜNG KIỂM THỬ · Dữ liệu tại đây được lưu riêng, không tính vào 260 mẫu nghiên cứu chính thức.";document.title="BRM GR7 | Preview kiểm thử";}
+function log(type,details={}){state.events.push({type,at:new Date().toISOString(),details})}
+async function loadSupabaseLibrary(){if(window.supabase&&typeof window.supabase.createClient==="function")return window.supabase.createClient;try{const mod=await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm");if(typeof mod.createClient==="function")return mod.createClient}catch(firstError){try{const mod=await import("https://esm.sh/@supabase/supabase-js@2");if(typeof mod.createClient==="function")return mod.createClient}catch(secondError){console.error("Supabase SDK load failed",firstError,secondError)}}throw new Error("Không tải được thư viện Supabase từ CDN. Hãy thử lại bằng mạng khác hoặc báo nhà nghiên cứu.")}
+function configReady(){return SUPABASE_URL.startsWith("https://")&&SUPABASE_ANON_KEY.length>20}
 function renderItems(){
  $("items").innerHTML="";
- draftItems.forEach((q,i)=>{
-  const wrap=document.createElement("div");wrap.className="question";
-  const label=document.createElement("label");label.textContent=(i+1)+". "+q;wrap.appendChild(label);
-  const scale=document.createElement("div");scale.className="scale";
-  for(let n=1;n<=7;n++){
-   const l=document.createElement("label");
-   l.innerHTML=`<input type="radio" name="q${i}" value="${n}"><span>${n}</span>`;
-   scale.appendChild(l);
-  }
-  wrap.appendChild(scale);$("items").appendChild(wrap);
+ let index=0;
+ surveySections.forEach(section=>{
+  const heading=document.createElement("h3");heading.textContent=section.title;$("items").appendChild(heading);
+  if(section.instruction){const p=document.createElement("p");p.className="small";p.textContent=section.instruction;$("items").appendChild(p)}
+  const renderQuestion=(prompt,left=null,right=null)=>{
+   const w=document.createElement("div");w.className="question";
+   const l=document.createElement("label");l.textContent=(index+1)+". "+prompt;w.appendChild(l);
+   const s=document.createElement("div");s.className="scale";
+   if(left!==null){const anchors=document.createElement("div");anchors.className="scale-anchors";const a=document.createElement("span");a.textContent="1 = "+left;const b=document.createElement("span");b.textContent="7 = "+right;anchors.append(a,b);w.appendChild(anchors)}
+   for(let n=1;n<=7;n++){const x=document.createElement("label");x.innerHTML='<input type="radio" name="q'+index+'" value="'+n+'"><span>'+n+'</span>';s.appendChild(x)}
+   w.appendChild(s);$("items").appendChild(w);index++;
+  };
+  if(section.type==="demographic"){section.items.forEach(item=>{
+   const w=document.createElement("div");w.className="question";
+   const l=document.createElement("label");l.textContent=(index+1)+". "+item.question;w.appendChild(l);
+   const choices=document.createElement("div");choices.className="demographic-options";
+   item.options.forEach((option,i)=>{const label=document.createElement("label");label.className="demographic-option";label.innerHTML='<input type="radio" name="q'+index+'" value="'+(i+1)+'"><span>'+(i+1)+'. '+option+'</span>';choices.appendChild(label)});
+   w.appendChild(choices);$("items").appendChild(w);index++;
+  })}
+  else if(section.type==="likert"){section.items.forEach(q=>renderQuestion(q))}
+  else if(section.subsections){section.subsections.forEach(sub=>{const sh=document.createElement("h4");sh.textContent=sub.title;$("items").appendChild(sh);sub.items.forEach(pair=>renderQuestion("Đánh giá theo cặp mô tả sau:",pair[0],pair[1]))})}
+  else if(section.items){section.items.forEach(pair=>renderQuestion("Chọn mức độ phù hợp với cảm nhận của bạn.",pair[0],pair[1]))}
  });
 }
-// Four equally likely conditions. This is client-side prototype randomization,
-// not concealed/server-side allocation for formal data collection.
-const GROUPS=[
- {groupId:"G1",condition:"Hedonic",hookVersion:"A",title:"FEEL THE MOMENT",sub:"A hedonic-style Hook A placeholder",caption:"An experience worth discovering…"},
- {groupId:"G2",condition:"Hedonic",hookVersion:"B",title:"WAIT… THERE'S MORE",sub:"A hedonic-style Hook B placeholder",caption:"A moment you won't want to miss…"},
- {groupId:"G3",condition:"Utilitarian",hookVersion:"A",title:"A SMARTER WAY TO SOLVE IT",sub:"A utilitarian-style Hook A placeholder",caption:"A solution you may want to know about…"},
- {groupId:"G4",condition:"Utilitarian",hookVersion:"B",title:"HERE'S HOW TO MAKE IT EASIER",sub:"A utilitarian-style Hook B placeholder",caption:"Discover a practical way to get it done…"}
-];
-function assignGroup(){
- // Keep the same assignment for the same participant ID in this browser.
- const key="brm_gr7_assignment_"+state.participantId;
- let saved=null;
- try{saved=JSON.parse(localStorage.getItem(key)||"null");}catch(e){}
- let group=saved&&GROUPS.find(g=>g.groupId===saved.groupId);
- if(!group){
-  group=GROUPS[Math.floor(Math.random()*GROUPS.length)];
-  try{localStorage.setItem(key,JSON.stringify({groupId:group.groupId,assignedAt:new Date().toISOString()}));}catch(e){}
- }
- Object.assign(state,{groupId:group.groupId,condition:group.condition,hookVersion:group.hookVersion});
- return group;
-}
-$("start").onclick=()=>{
- const id=$("pid").value.trim();
- if(!id){alert("Please enter your participant ID.");return;}
- state.participantId=id;
- const group=assignGroup();
- $("hookTitle").textContent=group.title;
- $("hookSub").textContent=group.sub;
- $("video").classList.toggle("util",state.condition==="Utilitarian");
- $("caption").textContent=group.caption;
- state.hookStart=performance.now();
- show("hook","VIDEO FEED");
- if(hookTimeout)clearTimeout(hookTimeout);
- // Prototype hook exposure duration; set to the approved protocol duration.
- hookTimeout=setTimeout(()=>{
-  state.hookDurationMs=performance.now()-state.hookStart;
-  renderItems();show("survey","QUESTIONNAIRE");
- },8000);
-};
-$("submitSurvey").onclick=()=>{
- const values=draftItems.map((_,i)=>{
-  const el=document.querySelector(`input[name="q${i}"]:checked`);
-  return el?Number(el.value):null;
- });
- if(values.some(v=>v===null)){alert("Please answer all questions.");return;}
- state.answers=values;show("voluntary","YOUR CHOICE");
-};
-function finish(){
- state.finishedAt=new Date().toISOString();
- if(state.voluntaryStart!==null){
-  state.voluntaryDurationMs=performance.now()-state.voluntaryStart;
-  state.voluntaryStart=null;
- }
- if(watchFrame)cancelAnimationFrame(watchFrame);
- show("done","COMPLETE");
- $("summary").innerHTML=
-  `<b>Participant:</b> ${escapeHtml(state.participantId)}<br>`+
-  `<b>Assigned group:</b> ${state.groupId}<br>`+
-  `<b>Condition:</b> ${state.condition}<br>`+
-  `<b>Hook version:</b> ${state.hookVersion}<br>`+
-  `<b>Voluntary viewing:</b> ${state.voluntaryChoice}<br>`+
-  `<b>Viewing duration:</b> ${fmt(state.voluntaryDurationMs)}`;
-}
-function escapeHtml(s){
- return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-}
-$("watch").onclick=()=>{
- state.voluntaryChoice="Continued";
- state.voluntaryStart=performance.now();
- watchStartWall=performance.now();
- show("watching","VOLUNTARY VIEWING");
- const tick=()=>{
-  if($("watching").classList.contains("active")){
-   $("timer").textContent=fmt(performance.now()-watchStartWall);
-   watchFrame=requestAnimationFrame(tick);
+function updateCountdown(){const left=Math.max(0,Math.ceil(REQUIRED_SECONDS-state.watchSeconds));const message=state.mandatoryReached?"Bạn có thể lướt xem tiếp ngay":"Bạn có thể lướt xem tiếp sau "+left+" giây";$("countdown").textContent=message;$("adStatus").textContent=message}
+function unlockSwipe(){if(state.mandatoryReached)return;state.mandatoryReached=true;updateCountdown();$("feedHint").textContent="Bạn có thể lướt tiếp như bình thường.";log("minimum_exposure_met")}
+function stopSampler(){if(raf!==null)cancelAnimationFrame(raf);raf=null;lastMediaTime=null}
+function samplePlayback(){stopSampler();const v=$("adVideo");const tick=()=>{raf=null;if(v.paused||v.ended||document.visibilityState!=="visible"||v.readyState<3||!adEntered)return;const now=v.currentTime;if(lastMediaTime!==null){const d=now-lastMediaTime;if(d>0&&d<=1.25&&!state.mandatoryReached){state.watchSeconds=Math.min(REQUIRED_SECONDS,state.watchSeconds+d);if(state.watchSeconds>=REQUIRED_SECONDS)unlockSwipe();else updateCountdown()}}lastMediaTime=now;raf=requestAnimationFrame(tick)};raf=requestAnimationFrame(tick)}
+function startAd(){if(adEntered)return;adEntered=true;state.startedAt=new Date().toISOString();$("feedHint").textContent="Quảng cáo đang phát. Vui lòng xem đủ 10 giây trước khi lướt.";updateCountdown();saveSession("in_progress",false);const v=$("adVideo");v.play().catch(()=>{$("adStatus").textContent="Chạm vào video để bắt đầu phát";$("feedHint").textContent="Chạm vào video để bắt đầu quảng cáo; cần xem đủ 10 giây."})}
+function pinFeedToAd(){const feed=$("feed"),card=$("adCard");programmaticScroll=true;feed.scrollTop=card.offsetTop-feed.offsetTop;requestAnimationFrame(()=>{programmaticScroll=false})}
+function silenceFeedForSurvey(){audioEnabled=false;document.querySelectorAll("#feed video").forEach(v=>{v.pause();v.muted=true}) ;$("soundToggle").textContent="Âm thanh: TẮT 🔇";$("soundToggle").setAttribute("aria-pressed","false")}
+function checkFeedCompletion(){if(feedDone||!state.mandatoryReached||!state.adWasLeft)return;const last=$("organic-5");const box=last.getBoundingClientRect(),feedBox=$("feed").getBoundingClientRect();if(box.top<feedBox.bottom&&box.bottom>feedBox.top){feedDone=true;if(observer)observer.disconnect();silenceFeedForSurvey();stopSampler();show("surveyTransition","HOÀN THÀNH THÍ NGHIỆM");log("experiment_feed_completed")}}
+function setupFeed(){
+ const feed=$("feed"),track=$("feedTrack"),cards=[...document.querySelectorAll(".feed-card")];
+ let currentIndex=0,lastWheelStep=0,wheelAccum=0,touchStartY=null,animating=false;
+ const adIndex=cards.findIndex(c=>c.id==="adCard");
+ function goTo(index){
+  index=Math.max(0,Math.min(cards.length-1,index));
+  if(!state.mandatoryReached&&index>adIndex)index=adIndex;
+  if(index===currentIndex||animating)return;
+  currentIndex=index;animating=true;
+  track.style.transform="translate3d(0,"+(-index*feed.clientHeight)+"px,0)";
+  cards.forEach((c,i)=>c.classList.toggle("is-active",i===index));
+  if(index>adIndex&&!state.adWasLeft){
+   state.adWasLeft=true;$("adVideo").pause();stopSampler();log("ad_swiped_away");
   }
- };
- tick();
-};
-$("finishNow").onclick=()=>{
- state.voluntaryChoice="Did not continue";
- state.voluntaryDurationMs=0;finish();
-};
-$("endWatch").onclick=()=>{
- if(state.voluntaryStart!==null){
-  state.voluntaryDurationMs=performance.now()-state.voluntaryStart;
-  state.voluntaryStart=null;
+  setTimeout(()=>{animating=false;if(index===cards.length-1)checkFeedCompletion()},590);
  }
- finish();
-};
-$("export").onclick=()=>{
- const headers=["participant_id","group_id","condition","hook_version","hook_duration_ms",
-  "curiosity_item_scores","voluntary_choice","voluntary_viewing_ms","finished_at"];
- const values=[state.participantId,state.groupId,state.condition,state.hookVersion,state.hookDurationMs,
-  state.answers.join("|"),state.voluntaryChoice,state.voluntaryDurationMs,state.finishedAt];
- const csv=[headers.join(","),values.map(v=>`"${String(v??"").replaceAll('"','""')}"`).join(",")].join("\n");
- const blob=new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"});
- const a=document.createElement("a");a.href=URL.createObjectURL(blob);
- a.download=`BRM-GR7-${state.participantId}.csv`;a.click();URL.revokeObjectURL(a.href);
-};
-$("restart").onclick=()=>location.reload();
-renderItems();
-</script>
-</body>
-</html>
+ track.style.transition="none";
+ track.style.transform="translate3d(0,0,0)";
+ cards.forEach((c,i)=>c.classList.toggle("is-active",i===0));
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{track.style.transition="transform .56s cubic-bezier(.22,.75,.25,1)"}));
+ feed.addEventListener("wheel",e=>{
+  if(Math.abs(e.deltaY)<1)return;e.preventDefault();wheelAccum+=e.deltaY;
+  const now=Date.now();if(Math.abs(wheelAccum)<28||now-lastWheelStep<650)return;
+  const direction=Math.sign(wheelAccum);wheelAccum=0;lastWheelStep=now;goTo(currentIndex+direction);
+ },{passive:false});
+ feed.addEventListener("touchstart",e=>{touchStartY=e.touches[0]?.clientY??null},{passive:true});
+ feed.addEventListener("touchend",e=>{
+  if(touchStartY===null)return;const dy=touchStartY-e.changedTouches[0].clientY;touchStartY=null;
+  if(Math.abs(dy)>35)goTo(currentIndex+Math.sign(dy));
+ },{passive:true});
+ feed.addEventListener("keydown",e=>{if(e.key==="ArrowDown"||e.key==="PageDown"){e.preventDefault();goTo(currentIndex+1)}else if(e.key==="ArrowUp"||e.key==="PageUp"){e.preventDefault();goTo(currentIndex-1)}});
+ observer=new IntersectionObserver(entries=>{
+  const feedRect=feed.getBoundingClientRect();let active=null,activeRatio=0;
+  cards.forEach(card=>{const r=card.getBoundingClientRect(),visibleH=Math.max(0,Math.min(r.bottom,feedRect.bottom)-Math.max(r.top,feedRect.top)),ratio=visibleH/Math.max(1,r.height);if(ratio>activeRatio){activeRatio=ratio;active=card}});
+  cards.forEach(card=>{const isCurrent=card===active&&activeRatio>=.6;const v=card.querySelector("video");if(!v)return;const isActive=isCurrent&&document.visibilityState==="visible";if(!isActive){v.pause();v.muted=true;return}v.muted=!audioEnabled;if(card.id==="adCard"){if(!adEntered)startAd();if(!state.mandatoryReached&&v.paused)v.play().catch(()=>{})}else{v.play().catch(()=>{});if(card.id==="organic-5")checkFeedCompletion()}});
+ },{root:feed,threshold:[0,.6,1]});
+ cards.forEach(c=>observer.observe(c));
+ window.addEventListener("resize",()=>{track.style.transition="none";track.style.transform="translate3d(0,"+(-currentIndex*feed.clientHeight)+"px,0)";requestAnimationFrame(()=>{track.style.transition="transform .56s cubic-bezier(.22,.75,.25,1)"})});
+}
+async function saveSession(status,finished=false){if(!supabase||!state.sessionId)return false;if(state.saveDone&&status==="completed")return false;const payload={experiment_status:status,ad_video_id:state.adVideoId,mandatory_exposure_met:state.mandatoryReached,survey_answers:state.answers,started_at:state.startedAt,finished_at:finished?state.finishedAt:null};const rpc=IS_TEST_MODE?"save_test_experiment_session":"save_experiment_session";const {data,error}=await supabase.rpc(rpc,{p_session_id:state.sessionId,p_payload:payload});if(error){console.error(error);return false}if(status==="completed")state.saveDone=true;return data!==false}
+function getOrCreateToken(){const key=IS_TEST_MODE?"brm_gr7_test_assignment_token":"brm_gr7_assignment_token";if(IS_TEST_MODE){const token="preview-test-"+crypto.randomUUID();localStorage.setItem(key,token);return token}let token=localStorage.getItem(key);if(!token){token="token-"+crypto.randomUUID();localStorage.setItem(key,token)}return token}
+$("start").onclick=async()=>{$("start").disabled=true;$("start").textContent="Đang kết nối…";let createSupabaseClient;try{createSupabaseClient=await loadSupabaseLibrary()}catch(e){$("setupError").hidden=false;$("setupError").textContent=e.message;$("start").disabled=false;$("start").textContent="Vào bảng tin";return}if(!configReady()){$("setupError").hidden=false;$("setupError").textContent="Website chưa được cấu hình Supabase."; $("start").disabled=false;$("start").textContent="Vào bảng tin";return}let token;try{token=getOrCreateToken()}catch(e){$("setupError").hidden=false;$("setupError").textContent="Trình duyệt cần bật local storage để lưu phiên ẩn danh.";return}$("start").disabled=true;$("start").textContent="Đang phân nhóm…";try{supabase=createSupabaseClient(SUPABASE_URL,SUPABASE_ANON_KEY);let assignment=await supabase.rpc(IS_TEST_MODE?"assign_test_participant":"assign_experiment_participant",{p_participant_id:token});if(assignment.error)throw assignment.error;let a=Array.isArray(assignment.data)?assignment.data[0]:assignment.data;if(!a)throw new Error("Không nhận được phân nhóm");if(a.session_status==="completed"&&IS_TEST_MODE){token="preview-test-"+crypto.randomUUID();localStorage.setItem("brm_gr7_test_assignment_token",token);assignment=await supabase.rpc("assign_test_participant",{p_participant_id:token});if(assignment.error)throw assignment.error;a=Array.isArray(assignment.data)?assignment.data[0]:assignment.data;if(!a||a.session_status==="completed")throw new Error("Không tạo được lượt kiểm thử mới. Vui lòng thử lại.")}else if(a.session_status==="completed")throw new Error("Mã tham gia này đã hoàn thành khảo sát.");Object.assign(state,{participantId:a.participant_id,sessionId:a.session_id,group:a.assigned_group,informationGap:a.information_gap,messageAppeal:a.message_appeal});const stimulus=AD_STIMULI[state.group];if(!stimulus)throw new Error("Nhóm thử nghiệm không hợp lệ");state.adVideoId=stimulus.videoId;$("adCaption").textContent=stimulus.caption;$("adVideo").src=stimulus.src;$("adVideo").muted=!audioEnabled;$("adVideo").load();show("feedScreen","BẢNG TIN VIDEO");setupFeed()}catch(e){console.error(e);$("setupError").hidden=false;$("setupError").textContent="Không thể bắt đầu: "+(e.message||"Lỗi kết nối");$("start").disabled=false;$("start").textContent="Vào bảng tin"}};
+$("soundToggle").addEventListener("click",()=>{audioEnabled=!audioEnabled;const feedRect=$("feed").getBoundingClientRect();document.querySelectorAll(".feed-card").forEach(card=>{const r=card.getBoundingClientRect(),visibleH=Math.max(0,Math.min(r.bottom,feedRect.bottom)-Math.max(r.top,feedRect.top)),active=visibleH/Math.max(1,r.height)>=.6,v=card.querySelector("video");if(!v)return;v.muted=!(audioEnabled&&active);if(active&&audioEnabled)v.play().catch(()=>{})});$("soundToggle").textContent=audioEnabled?"Âm thanh: BẬT 🔊":"Âm thanh: TẮT 🔇";$("soundToggle").setAttribute("aria-pressed",String(audioEnabled))});
+ $("adVideo").addEventListener("playing",()=>{lastMediaTime=$("adVideo").currentTime;samplePlayback();log("ad_playing")});
+$("adVideo").addEventListener("waiting",stopSampler);
+$("adVideo").addEventListener("pause",stopSampler);
+$("adVideo").addEventListener("ended",()=>{if(!state.mandatoryReached){$("adVideo").currentTime=0;$("adVideo").play().catch(()=>{});return}state.adWasLeft=true;checkFeedCompletion()});
+$("adVideo").addEventListener("error",()=>{$("feedHint").textContent="Không tải được video quảng cáo. Vui lòng báo nhà nghiên cứu.";log("ad_video_error")});
+$("adVideo").addEventListener("seeking",()=>{const v=$("adVideo");if(!state.mandatoryReached){try{v.currentTime=lastMediaTime||0}catch{}log("seek_prevented")}});
+$("adVideo").addEventListener("ratechange",()=>{if($("adVideo").playbackRate!==1)$("adVideo").playbackRate=1});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"){document.querySelectorAll(".organic-video").forEach(v=>v.pause());$("adVideo").pause();stopSampler()}});
+window.addEventListener("pagehide",()=>{if(state.sessionId&&!state.saveDone)saveSession("incomplete",false)});
+$("goToSurvey").onclick=()=>{show("survey","BẢNG CÂU HỎI");renderItems();log("survey_opened")};
+$("submitSurvey").onclick=async()=>{const values=Array.from({length:surveyItemCount},(_,i)=>{const el=document.querySelector('input[name="q'+i+'"]:checked');return el?Number(el.value):null});if(values.some(v=>v===null)){alert("Vui lòng trả lời tất cả câu hỏi.");return}if(!state.mandatoryReached){alert("Bạn cần xem quảng cáo đủ 10 giây.");return}state.answers=values;state.finishedAt=new Date().toISOString();$("submitSurvey").disabled=true;$("submitSurvey").textContent="Đang lưu…";const saved=await saveSession("completed",true);show("done","HOÀN THÀNH");$("saveStatus").textContent=saved?(IS_TEST_MODE?"Câu trả lời đã được lưu.":"Câu trả lời của bạn đã được ghi nhận thành công. Sự đóng góp của bạn rất có ý nghĩa đối với nghiên cứu của chúng tôi."):(IS_TEST_MODE?"Chưa xác nhận lưu thành công. Vui lòng báo nhà nghiên cứu.":"Đã xảy ra lỗi khi lưu câu trả lời. Vui lòng liên hệ nhóm nghiên cứu.");if(IS_TEST_MODE){$("summary").hidden=false;$("export").hidden=false;$("summary").innerHTML="<b>Mã tham gia:</b> "+escapeHtml(state.participantId)+"<br><b>Nhóm:</b> "+state.group+"<br><b>Trạng thái:</b> "+(saved?"Đã hoàn thành":"Lưu thất bại")}else{$("summary").hidden=true;$("export").hidden=true;$("done").classList.add("public-completion");document.querySelector(".top").hidden=true;document.querySelector(".phone>.footer").hidden=true;$("done").innerHTML="<div class=\"completion-mark\" aria-hidden=\"true\">✓</div><p class=\"small\">BRM - GR 7</p><h1>Cảm ơn bạn!</h1><p id=\"saveStatus\">"+escapeHtml($("saveStatus").textContent)+"</p>"}};
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+$("export").onclick=()=>{const headers=["participant_id","session_id","assigned_group","information_gap","message_appeal","ad_video_id","mandatory_exposure_met","experiment_status","survey_answers","finished_at"];const vals=[state.participantId,state.sessionId,state.group,state.informationGap,state.messageAppeal,state.adVideoId,state.mandatoryReached,"completed",JSON.stringify(state.answers),state.finishedAt];const csv=[headers.join(","),vals.map(v=>'"'+String(v??"").replaceAll('"','""')+'"').join(",")].join("\n");const blob=new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="BRM-GR7-"+state.participantId+".csv";a.click();URL.revokeObjectURL(a.href)};
+</script></body></html>

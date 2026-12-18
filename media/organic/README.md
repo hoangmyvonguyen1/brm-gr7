@@ -1,0 +1,1 @@
+Upload the approved organic videos as organic-1.mp4 through organic-5.mp4. The first three clips must be identical and appear in the same order for every experimental condition. Use the same media files and presentation settings for every participant.
