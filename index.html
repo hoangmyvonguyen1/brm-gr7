@@ -211,7 +211,7 @@ function setupFeed(){
   if(index>adIndex&&!state.adWasLeft){
    state.adWasLeft=true;$("adVideo").pause();stopSampler();log("ad_swiped_away");
   }
-  animateFeedTo(feed.scrollTop+cards[index].getBoundingClientRect().top-feed.getBoundingClientRect().top,240);
+  animateFeedTo(feed.scrollTop+cards[index].getBoundingClientRect().top-feed.getBoundingClientRect().top,205);
   return true;
  }
  feed.scrollTop=0;
@@ -264,7 +264,7 @@ function setupFeed(){
    if(wheelQuietTimer!==null)clearTimeout(wheelQuietTimer);
    wheelQuietTimer=setTimeout(()=>{
     wheelQuiet=true;wheelQuietTimer=null;releaseWheelGesture();
-   },160);
+   },130);
   },{passive:false});
   // Touch uses the same one-card animator instead of native free scrolling.
   let touchStartY=null,touchStartX=null,touchConsumed=false;
