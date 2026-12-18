@@ -161,7 +161,7 @@ function silenceFeedForSurvey(){audioEnabled=false;document.querySelectorAll("#f
 function checkFeedCompletion(){if(feedDone||!state.mandatoryReached||!state.adWasLeft)return;const last=$("organic-5");const box=last.getBoundingClientRect(),feedBox=$("feed").getBoundingClientRect();if(box.top<feedBox.bottom&&box.bottom>feedBox.top){feedDone=true;if(observer)observer.disconnect();silenceFeedForSurvey();stopSampler();show("surveyTransition","HOÀN THÀNH THÍ NGHIỆM");log("experiment_feed_completed")}}
 function setupFeed(){
  const feed=$("feed"),track=$("feedTrack"),cards=[...document.querySelectorAll(".feed-card")];
- let currentIndex=0,wheelGestureLocked=false,wheelResetTimer=null,touchStartY=null,animating=false;
+ let currentIndex=0,wheelGestureLocked=false,wheelResetTimer=null,wheelDeltaAccum=0,touchStartY=null,animating=false;
  const adIndex=cards.findIndex(c=>c.id==="adCard");
  function goTo(index){
   index=Math.max(0,Math.min(cards.length-1,index));
@@ -185,13 +185,18 @@ function setupFeed(){
  cards.forEach((c,i)=>c.classList.toggle("is-active",i===0));
  requestAnimationFrame(()=>requestAnimationFrame(()=>{track.style.transition="transform .32s cubic-bezier(.2,.75,.25,1)"}));
  feed.addEventListener("wheel",e=>{
-  if(Math.abs(e.deltaY)<1)return;
+  if(Math.abs(e.deltaY)<0.5)return;
   e.preventDefault();
   if(wheelResetTimer!==null)clearTimeout(wheelResetTimer);
-  wheelResetTimer=setTimeout(()=>{wheelGestureLocked=false;wheelResetTimer=null},700);
-  if(wheelGestureLocked||animating||Math.abs(e.deltaY)<18)return;
-  wheelGestureLocked=true;
-  goTo(currentIndex+Math.sign(e.deltaY));
+  wheelResetTimer=setTimeout(()=>{wheelGestureLocked=false;wheelDeltaAccum=0;wheelResetTimer=null},420);
+  if(wheelGestureLocked||animating)return;
+  wheelDeltaAccum+=e.deltaY;
+  if(Math.abs(wheelDeltaAccum)<28)return;
+  const direction=Math.sign(wheelDeltaAccum);
+  wheelDeltaAccum=0;
+  const previousIndex=currentIndex;
+  goTo(currentIndex+direction);
+  if(currentIndex!==previousIndex)wheelGestureLocked=true;
  },{passive:false});
  feed.addEventListener("touchstart",e=>{touchStartY=e.touches[0]?.clientY??null},{passive:true});
  feed.addEventListener("touchend",e=>{
