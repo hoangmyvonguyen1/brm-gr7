@@ -206,16 +206,17 @@ function setupFeed(){
   let touchStartY=null;
   feed.addEventListener("wheel",e=>{
    if(Math.abs(e.deltaY)<=Math.abs(e.deltaX)||Math.abs(e.deltaY)<2)return;
+   if(wheelGestureActive){e.preventDefault();return}
+   const direction=e.deltaY>0?1:-1;
+   const base=Math.max(nearestCardIndex(),targetIndex);
+   const next=direction>0?base+1:Math.min(nearestCardIndex(),targetIndex)-1;
+   if(!goTo(next))return;
    e.preventDefault();
-   if(!wheelGestureActive){
-    wheelGestureActive=true;
-    goTo(nearestCardIndex()+(e.deltaY>0?1:-1));
-   }
-   if(wheelQuietTimer!==null)clearTimeout(wheelQuietTimer);
+   wheelGestureActive=true;
    wheelQuietTimer=setTimeout(()=>{
     wheelGestureActive=false;
     wheelQuietTimer=null;
-   },420);
+   },650);
   },{passive:false});
   feed.addEventListener("touchstart",e=>{
    touchStartY=e.touches?.[0]?.clientY??null;
