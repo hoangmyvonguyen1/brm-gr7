@@ -193,7 +193,6 @@ function setupFeed(){
      feed.scrollTop=targetTop;
      feedAnimationFrame=null;
      finishScroll();
-     releaseWheelGesture();
     }
    };
    feedAnimationFrame=requestAnimationFrame(step);
@@ -287,7 +286,6 @@ function setupFeed(){
   settleTimer=setTimeout(()=>{
    if(feedAnimationFrame===null){
     finishScroll();
-    releaseWheelGesture();
    }
   },120);
   if(scrollFallback!==null)clearTimeout(scrollFallback);
@@ -296,7 +294,6 @@ function setupFeed(){
  feed.addEventListener("scrollend",()=>{
   if(feedAnimationFrame===null){
    finishScroll();
-   releaseWheelGesture();
   }
  },{passive:true});
  feed.addEventListener("keydown",e=>{
