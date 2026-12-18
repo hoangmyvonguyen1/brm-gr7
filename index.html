@@ -249,32 +249,28 @@ function setupFeed(){
    cards.forEach((c,i)=>c.classList.toggle("is-active",i===next));
    if(next===cards.length-1)checkFeedCompletion();
   }
-  // Trackpad/mouse wheel: one navigation per wheel burst, regardless of how
-  // many high-frequency delta events the device emits.
-  // Capture wheel input at the feed-screen boundary so media elements or nested controls cannot prevent the feed from receiving trackpad gestures.
-  $("feedScreen").addEventListener("wheel",e=>{
-   if(!feed.contains(e.target))return;
-   // Normalize line/page wheel units; trackpads normally report pixel units.
+  // Capture at window level so video elements and nested controls cannot intercept trackpad input.
+  const feedScreen=$("feedScreen");
+  window.addEventListener("wheel",e=>{
+   if(!feedScreen.classList.contains("active"))return;
+   const rect=feed.getBoundingClientRect();
+   if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)return;
    const scale=e.deltaMode===1?16:e.deltaMode===2?Math.max(1,feed.clientHeight):1;
-   const deltaY=e.deltaY*scale,deltaX=e.deltaX*scale;
-   // Do not reject diagonal trackpad gestures: a valid vertical swipe can also carry horizontal drift.
+   const deltaY=e.deltaY*scale;
    if(Math.abs(deltaY)<0.01)return;
    e.preventDefault();
-   // Accumulate tiny trackpad deltas. A low threshold makes short, gentle
-   // swipes register while the gesture lock still limits each burst to one card.
+   // The first non-zero wheel event starts the transition; do not wait for a
+   // pixel threshold that some trackpads may never reach during a short swipe.
    if(!wheelGestureActive){
-    wheelDeltaAccumulator+=deltaY;
-    if(Math.abs(wheelDeltaAccumulator)>=2){
-     const direction=wheelDeltaAccumulator>0?1:-1;
-     wheelGestureActive=true;
-     wheelDeltaAccumulator=0;
-     if(feedAnimationFrame===null)goTo(currentIndex+direction);
-     else queuedWheelDirection=direction;
-    }
+    const direction=deltaY>0?1:-1;
+    wheelGestureActive=true;
+    wheelDeltaAccumulator=0;
+    if(feedAnimationFrame===null)goTo(currentIndex+direction);
+    else queuedWheelDirection=direction;
    }
-   // Keep the lock through momentum; a quiet gap starts the next gesture.
+   // Trailing quiet period absorbs momentum as part of the same swipe.
    if(wheelQuietTimer!==null)clearTimeout(wheelQuietTimer);
-   wheelQuietTimer=setTimeout(releaseWheelGesture,240);
+   wheelQuietTimer=setTimeout(releaseWheelGesture,420);
   },{passive:false,capture:true});
   // Touch uses the same one-card animator instead of native free scrolling.
   let touchStartY=null,touchStartX=null,touchConsumed=false;
