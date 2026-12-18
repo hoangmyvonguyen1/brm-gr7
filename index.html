@@ -163,11 +163,28 @@ function setupFeed(){
  const feed=$("feed"),track=$("feedTrack"),cards=[...document.querySelectorAll(".feed-card")];
  let currentIndex=0,targetIndex=0,scrollFallback=null;
  function sizeFeedCards(){
-  const height=Math.max(1,Math.round(feed.clientHeight));
+  const height=Math.round(feed.getBoundingClientRect().height);
+  if(height<=100)return false;
   track.style.width="100%";
-  cards.forEach(card=>{card.style.setProperty("--feed-card-height",height+"px");card.style.height=height+"px";card.style.minHeight=height+"px";card.style.flex="none"});
+  cards.forEach(card=>{
+   card.style.setProperty("--feed-card-height",height+"px");
+   card.style.height=height+"px";
+   card.style.minHeight=height+"px";
+   card.style.flex="0 0 "+height+"px";
+  });
+  return true;
  }
- sizeFeedCards();
+ // Measure after the visible feed has completed layout.
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{
+  if(sizeFeedCards())feed.scrollTop=0;
+ }));
+ const feedResizeObserver=new ResizeObserver(()=>{
+  if(sizeFeedCards()){
+   const target=cards[currentIndex];
+   if(target)feed.scrollTop=target.offsetTop;
+  }
+ });
+ feedResizeObserver.observe(feed);
  const adIndex=cards.findIndex(c=>c.id==="adCard");
  let feedAnimationFrame=null;
   function animateFeedTo(targetTop,duration=280){
@@ -307,8 +324,7 @@ function setupFeed(){
  cards.forEach(c=>observer.observe(c));
  window.addEventListener("resize",()=>{
   const target=cards[currentIndex];
-  sizeFeedCards();
-  if(target)feed.scrollTo({top:feed.scrollTop+target.getBoundingClientRect().top-feed.getBoundingClientRect().top,behavior:"auto"});
+  if(sizeFeedCards()&&target)feed.scrollTo({top:target.offsetTop,behavior:"auto"});
  });
 }
 async function saveSession(status,finished=false){if(!supabase||!state.sessionId)return false;if(state.saveDone&&status==="completed")return false;const payload={experiment_status:status,ad_video_id:state.adVideoId,mandatory_exposure_met:state.mandatoryReached,survey_answers:state.answers,started_at:state.startedAt,finished_at:finished?state.finishedAt:null};const rpc=IS_TEST_MODE?"save_test_experiment_session":"save_experiment_session";const {data,error}=await supabase.rpc(rpc,{p_session_id:state.sessionId,p_payload:payload});if(error){console.error(error);return false}if(status==="completed")state.saveDone=true;return data!==false}
