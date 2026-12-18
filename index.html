@@ -16,7 +16,7 @@ input[type=text]{width:100%;padding:14px;border-radius:10px;border:1px solid #41
 .scale{display:flex;justify-content:space-between;gap:6px}.scale label{font-size:12px;color:#ddd;display:grid;justify-items:center;gap:6px;flex:1}.scale-anchors{display:flex;justify-content:space-between;gap:12px;margin:8px 0 6px;font-size:12px;color:var(--muted)}.scale-anchors span{max-width:48%}.scale-anchors span:last-child{text-align:right}
 .feed-screen{padding:0!important;overflow:hidden!important;flex-direction:column}.feed-screen.active{display:flex}
 .feed-topline{height:42px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-weight:800;border-bottom:1px solid #222}.sound-toggle{background:#292929;color:#fff;border:1px solid #555;border-radius:20px;padding:5px 11px;font-size:12px;font-weight:700}
-.feed{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;position:relative;display:flex;flex-direction:column;overscroll-behavior:contain;touch-action:pan-y;scroll-snap-type:y mandatory;scroll-behavior:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}.feed::-webkit-scrollbar{display:none}
+.feed{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;position:relative;display:flex;flex-direction:column;overscroll-behavior:contain;touch-action:pan-y;scroll-snap-type:none;scroll-behavior:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}.feed::-webkit-scrollbar{display:none}
 .feed-track{display:contents;width:100%;will-change:auto;transform:none!important;transition:none!important}
 .feed-card{flex:0 0 100%;width:100%;height:100%;min-height:100%;scroll-snap-align:start;scroll-snap-stop:always;position:relative;display:flex;align-items:center;justify-content:center;text-align:center;padding:28px;overflow:hidden;background:radial-gradient(circle at 55% 35%,#714c8d 0,#302342 38%,#101010 78%)}
 @media(prefers-reduced-motion:reduce){.feed{scroll-behavior:auto}.feed-card.is-active{animation:none}}
@@ -164,15 +164,21 @@ function setupFeed(){
  let currentIndex=0,targetIndex=0,scrollFallback=null;
  const adIndex=cards.findIndex(c=>c.id==="adCard");
  let feedAnimationFrame=null;
-  function animateFeedTo(targetTop,duration=240){
+  function animateFeedTo(targetTop,duration=280){
    if(feedAnimationFrame!==null)cancelAnimationFrame(feedAnimationFrame);
    const startTop=feed.scrollTop,startTime=performance.now(),distance=targetTop-startTop;
    const step=now=>{
     const progress=Math.min(1,(now-startTime)/duration);
-    const eased=1-Math.pow(1-progress,3);
+    const eased=progress<.5?4*progress*progress*progress:1-Math.pow(-2*progress+2,3)/2;
     feed.scrollTop=startTop+distance*eased;
     if(progress<1)feedAnimationFrame=requestAnimationFrame(step);
-    else feedAnimationFrame=null;
+    else{
+     feed.scrollTop=targetTop;
+     feedAnimationFrame=null;
+     finishScroll();
+     wheelScrollSettled=true;
+     releaseWheelGesture();
+    }
    };
    feedAnimationFrame=requestAnimationFrame(step);
   }
@@ -258,17 +264,21 @@ function setupFeed(){
   cards.forEach((c,i)=>c.classList.toggle("is-active",i===next));
   if(settleTimer!==null)clearTimeout(settleTimer);
   settleTimer=setTimeout(()=>{
-   finishScroll();
-   wheelScrollSettled=true;
-   releaseWheelGesture();
+   if(feedAnimationFrame===null){
+    finishScroll();
+    wheelScrollSettled=true;
+    releaseWheelGesture();
+   }
   },120);
   if(scrollFallback!==null)clearTimeout(scrollFallback);
   scrollFallback=setTimeout(()=>{scrollFallback=null;if(nearestCardIndex()===cards.length-1)checkFeedCompletion()},500);
  },{passive:true});
  feed.addEventListener("scrollend",()=>{
-  finishScroll();
-  wheelScrollSettled=true;
-  releaseWheelGesture();
+  if(feedAnimationFrame===null){
+   finishScroll();
+   wheelScrollSettled=true;
+   releaseWheelGesture();
+  }
  },{passive:true});
  feed.addEventListener("keydown",e=>{
   if(e.key==="ArrowDown"||e.key==="PageDown"){e.preventDefault();goTo(currentIndex+1)}
