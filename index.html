@@ -233,9 +233,10 @@ function setupFeed(){
   video.addEventListener("error",()=>{console.error("Organic video failed to load:",card.dataset.id,video.currentSrc,video.error);log("organic_video_error",{videoId:card.dataset.id,code:video.error?.code||null})});
  });
  // Keep touch scrolling native. Treat each wheel/trackpad burst as one clip step.
-  let settleTimer=null,wheelGestureActive=false,wheelQuietTimer=null,queuedWheelDirection=0;
+  let settleTimer=null,wheelGestureActive=false,wheelQuietTimer=null,queuedWheelDirection=0,wheelDeltaAccumulator=0;
   function releaseWheelGesture(){
    wheelGestureActive=false;
+   wheelDeltaAccumulator=0;
    if(wheelQuietTimer!==null){clearTimeout(wheelQuietTimer);wheelQuietTimer=null}
   }
   function nearestCardIndex(){
@@ -251,19 +252,22 @@ function setupFeed(){
   // Trackpad/mouse wheel: one navigation per wheel burst, regardless of how
   // many high-frequency delta events the device emits.
   feed.addEventListener("wheel",e=>{
-   if(Math.abs(e.deltaY)<=Math.abs(e.deltaX)||Math.abs(e.deltaY)<2)return;
+   if(Math.abs(e.deltaY)<=Math.abs(e.deltaX))return;
    e.preventDefault();
-   const direction=e.deltaY>0?1:-1;
-   // Never reinterpret a momentum sign-flip as a new gesture. One physical
-   // wheel burst gets one step; a new step is accepted only after the burst
-   // has gone quiet. This prevents trackpad inertia from reversing/cancelling
-   // an in-flight slide and leaving the feed between cards.
+   // Trackpads often emit many sub-pixel/small wheel deltas. Accumulate them
+   // instead of discarding each event, then navigate once the gesture is clear.
    if(!wheelGestureActive){
-    wheelGestureActive=true;
-    if(feedAnimationFrame===null)goTo(currentIndex+direction);
-    else queuedWheelDirection=direction;
+    wheelDeltaAccumulator+=e.deltaY;
+    if(Math.abs(wheelDeltaAccumulator)>=6){
+     const direction=wheelDeltaAccumulator>0?1:-1;
+     wheelGestureActive=true;
+     wheelDeltaAccumulator=0;
+     if(feedAnimationFrame===null)goTo(currentIndex+direction);
+     else queuedWheelDirection=direction;
+    }
    }
-   // Short quiet window keeps consecutive deliberate swipes responsive.
+   // Restart the quiet timer even for small deltas so a completed gesture
+   // can release cleanly; momentum sign reversals never change its direction.
    if(wheelQuietTimer!==null)clearTimeout(wheelQuietTimer);
    wheelQuietTimer=setTimeout(releaseWheelGesture,500);
   },{passive:false});
