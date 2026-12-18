@@ -254,13 +254,13 @@ function setupFeed(){
     if(goTo(currentIndex+direction)){
      wheelGestureActive=true;
      // A hard upper bound prevents a long momentum stream from locking the feed.
-     wheelMaxTimer=setTimeout(releaseWheelGesture,850);
+     wheelMaxTimer=setTimeout(releaseWheelGesture,1800);
     }
    }
    if(wheelGestureActive){
     if(wheelQuietTimer!==null)clearTimeout(wheelQuietTimer);
     // A short quiet window separates distinct physical gestures.
-    wheelQuietTimer=setTimeout(releaseWheelGesture,280);
+    wheelQuietTimer=setTimeout(releaseWheelGesture,700);
    }
   },{passive:false});
   // Touch uses the same one-card animator instead of native free scrolling.
