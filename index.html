@@ -211,16 +211,17 @@ function setupFeed(){
    if(wheelLocked)return;
    wheelDelta+=e.deltaY;
    if(wheelTimer!==null)clearTimeout(wheelTimer);
+   // Resolve a physical trackpad gesture quickly instead of waiting through its momentum tail.
    wheelTimer=setTimeout(()=>{
     wheelTimer=null;
-    const direction=Math.sign(wheelDelta);
+    const delta=wheelDelta;
     wheelDelta=0;
-    if(!direction)return;
+    if(Math.abs(delta)<2)return;
     wheelLocked=true;
-    goTo(targetIndex+direction);
+    goTo(targetIndex+(delta>0?1:-1));
     if(wheelUnlockTimer!==null)clearTimeout(wheelUnlockTimer);
-    wheelUnlockTimer=setTimeout(()=>{wheelLocked=false;wheelUnlockTimer=null},850);
-   },110);
+    wheelUnlockTimer=setTimeout(()=>{wheelLocked=false;wheelUnlockTimer=null},420);
+   },55);
   },{passive:false});
   feed.addEventListener("touchstart",e=>{
    touchStartY=e.touches?.[0]?.clientY??null;
