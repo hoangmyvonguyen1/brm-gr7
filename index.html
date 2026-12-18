@@ -251,7 +251,9 @@ function setupFeed(){
   }
   // Trackpad/mouse wheel: one navigation per wheel burst, regardless of how
   // many high-frequency delta events the device emits.
-  feed.addEventListener("wheel",e=>{
+  // Capture wheel input at the feed-screen boundary so media elements or nested controls cannot prevent the feed from receiving trackpad gestures.
+  $("feedScreen").addEventListener("wheel",e=>{
+   if(!feed.contains(e.target))return;
    // Normalize line/page wheel units; trackpads normally report pixel units.
    const scale=e.deltaMode===1?16:e.deltaMode===2?Math.max(1,feed.clientHeight):1;
    const deltaY=e.deltaY*scale,deltaX=e.deltaX*scale;
@@ -273,7 +275,7 @@ function setupFeed(){
    // Keep the lock through momentum; a quiet gap starts the next gesture.
    if(wheelQuietTimer!==null)clearTimeout(wheelQuietTimer);
    wheelQuietTimer=setTimeout(releaseWheelGesture,240);
-  },{passive:false});
+  },{passive:false,capture:true});
   // Touch uses the same one-card animator instead of native free scrolling.
   let touchStartY=null,touchStartX=null,touchConsumed=false;
   feed.addEventListener("touchstart",e=>{
