@@ -255,7 +255,8 @@ function setupFeed(){
    // Normalize line/page wheel units; trackpads normally report pixel units.
    const scale=e.deltaMode===1?16:e.deltaMode===2?Math.max(1,feed.clientHeight):1;
    const deltaY=e.deltaY*scale,deltaX=e.deltaX*scale;
-   if(Math.abs(deltaY)<=Math.abs(deltaX))return;
+   // Do not reject diagonal trackpad gestures: a valid vertical swipe can also carry horizontal drift.
+   if(Math.abs(deltaY)<0.01)return;
    e.preventDefault();
    // Accumulate tiny trackpad deltas. A low threshold makes short, gentle
    // swipes register while the gesture lock still limits each burst to one card.
