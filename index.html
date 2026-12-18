@@ -188,7 +188,7 @@ function setupFeed(){
   if(Math.abs(e.deltaY)<1)return;
   e.preventDefault();
   if(wheelResetTimer!==null)clearTimeout(wheelResetTimer);
-  wheelResetTimer=setTimeout(()=>{wheelGestureLocked=false;wheelResetTimer=null},220);
+  wheelResetTimer=setTimeout(()=>{wheelGestureLocked=false;wheelResetTimer=null},700);
   if(wheelGestureLocked||animating||Math.abs(e.deltaY)<18)return;
   wheelGestureLocked=true;
   goTo(currentIndex+Math.sign(e.deltaY));
