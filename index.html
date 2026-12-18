@@ -156,18 +156,18 @@ function unlockSwipe(){if(state.mandatoryReached)return;state.mandatoryReached=t
 function stopSampler(){if(raf!==null)cancelAnimationFrame(raf);raf=null;lastMediaTime=null}
 function samplePlayback(){stopSampler();const v=$("adVideo");const tick=()=>{raf=null;if(v.paused||v.ended||document.visibilityState!=="visible"||v.readyState<3||!adEntered)return;const now=v.currentTime;if(lastMediaTime!==null){const d=now-lastMediaTime;if(d>0&&d<=1.25&&!state.mandatoryReached){state.watchSeconds=Math.min(REQUIRED_SECONDS,state.watchSeconds+d);if(state.watchSeconds>=REQUIRED_SECONDS)unlockSwipe();else updateCountdown()}}lastMediaTime=now;raf=requestAnimationFrame(tick)};raf=requestAnimationFrame(tick)}
 function startAd(){if(adEntered)return;adEntered=true;state.startedAt=new Date().toISOString();$("feedHint").textContent="Quảng cáo đang phát. Vui lòng xem đủ 10 giây trước khi lướt.";updateCountdown();saveSession("in_progress",false);const v=$("adVideo");v.play().catch(()=>{$("adStatus").textContent="Chạm vào video để bắt đầu phát";$("feedHint").textContent="Chạm vào video để bắt đầu quảng cáo; cần xem đủ 10 giây."})}
-function pinFeedToAd(){const feed=$("feed"),card=$("adCard");programmaticScroll=true;feed.scrollTo({top:card.offsetTop,behavior:"auto"});requestAnimationFrame(()=>{programmaticScroll=false})}
+function pinFeedToAd(){const feed=$("feed"),card=$("adCard");programmaticScroll=true;const top=feed.scrollTop+card.getBoundingClientRect().top-feed.getBoundingClientRect().top;feed.scrollTo({top,behavior:"auto"});requestAnimationFrame(()=>{programmaticScroll=false})}
 function silenceFeedForSurvey(){audioEnabled=false;document.querySelectorAll("#feed video").forEach(v=>{v.pause();v.muted=true}) ;$("soundToggle").textContent="Âm thanh: TẮT 🔇";$("soundToggle").setAttribute("aria-pressed","false")}
 function checkFeedCompletion(){if(feedDone||!state.mandatoryReached||!state.adWasLeft)return;const last=$("organic-5");const box=last.getBoundingClientRect(),feedBox=$("feed").getBoundingClientRect();if(box.top<feedBox.bottom&&box.bottom>feedBox.top){feedDone=true;if(observer)observer.disconnect();silenceFeedForSurvey();stopSampler();show("surveyTransition","HOÀN THÀNH THÍ NGHIỆM");log("experiment_feed_completed")}}
 function setupFeed(){
  const feed=$("feed"),cards=[...document.querySelectorAll(".feed-card")];
- let currentIndex=0,scrollFallback=null;
+ let currentIndex=0,targetIndex=0,scrollFallback=null;
  const adIndex=cards.findIndex(c=>c.id==="adCard");
  function goTo(index){
   index=Math.max(0,Math.min(cards.length-1,index));
   if(!state.mandatoryReached&&index>adIndex)index=adIndex;
-  if(index===currentIndex)return false;
-  currentIndex=index;
+  if(index===targetIndex)return false;
+  targetIndex=index;currentIndex=index;
   const nextVideo=cards[index+1]?.querySelector("video");
   if(nextVideo&&nextVideo.readyState===0){nextVideo.preload="auto";nextVideo.load()}
   const activeVideo=cards[index].querySelector("video");
@@ -175,7 +175,7 @@ function setupFeed(){
   if(index>adIndex&&!state.adWasLeft){
    state.adWasLeft=true;$("adVideo").pause();stopSampler();log("ad_swiped_away");
   }
-  feed.scrollTo({top:cards[index].offsetTop,behavior:"smooth"});
+  feed.scrollTo({top:feed.scrollTop+cards[index].getBoundingClientRect().top-feed.getBoundingClientRect().top,behavior:"smooth"});
   return true;
  }
  feed.scrollTop=0;
@@ -191,25 +191,22 @@ function setupFeed(){
   if(!video)return;
   video.addEventListener("error",()=>{console.error("Organic video failed to load:",card.dataset.id,video.currentSrc,video.error);log("organic_video_error",{videoId:card.dataset.id,code:video.error?.code||null})});
  });
- // Native vertical scrolling handles touch, trackpad, and mouse wheel consistently.
-  // CSS scroll-snap-stop:always keeps the feed aligned one clip at a time.
+ // Keep touch scrolling native; coalesce each wheel burst into one card step.
   let settleTimer=null;
   function nearestCardIndex(){
-   return cards.reduce((best,card,i)=>Math.abs(card.offsetTop-feed.scrollTop)<Math.abs(cards[best].offsetTop-feed.scrollTop)?i:best,0);
+   const feedTop=feed.getBoundingClientRect().top;
+   return cards.reduce((best,card,i)=>Math.abs(card.getBoundingClientRect().top-feedTop)<Math.abs(cards[best].getBoundingClientRect().top-feedTop)?i:best,0);
   }
   function finishScroll(){
    const next=nearestCardIndex();
-   currentIndex=next;
+   currentIndex=next;targetIndex=next;
    cards.forEach((c,i)=>c.classList.toggle("is-active",i===next));
    if(next===cards.length-1)checkFeedCompletion();
   }
   let touchStartY=null;
-  // Once the ad is reached, block forward wheel/touch gestures until 10 seconds of
-  // actual playback have accumulated. The scroll guard also catches momentum flings.
-  // Trackpad sends many wheel events (including momentum) for one physical gesture.
-  // Collapse each burst into exactly one card transition and ignore the momentum tail.
   let wheelDelta=0,wheelTimer=null,wheelLocked=false,wheelUnlockTimer=null;
   feed.addEventListener("wheel",e=>{
+   if(Math.abs(e.deltaY)<=Math.abs(e.deltaX))return;
    e.preventDefault();
    if(wheelLocked)return;
    wheelDelta+=e.deltaY;
@@ -220,10 +217,10 @@ function setupFeed(){
     wheelDelta=0;
     if(!direction)return;
     wheelLocked=true;
-    goTo(currentIndex+direction);
+    goTo(targetIndex+direction);
     if(wheelUnlockTimer!==null)clearTimeout(wheelUnlockTimer);
-    wheelUnlockTimer=setTimeout(()=>{wheelLocked=false;wheelUnlockTimer=null},700);
-   },130);
+    wheelUnlockTimer=setTimeout(()=>{wheelLocked=false;wheelUnlockTimer=null},850);
+   },110);
   },{passive:false});
   feed.addEventListener("touchstart",e=>{
    touchStartY=e.touches?.[0]?.clientY??null;
@@ -270,7 +267,7 @@ function setupFeed(){
  },{root:feed,threshold:[0,.6,1]});
  cards.forEach(c=>observer.observe(c));
  window.addEventListener("resize",()=>{
-  const target=cards[currentIndex];if(target)feed.scrollTo({top:target.offsetTop,behavior:"auto"});
+  const target=cards[currentIndex];if(target)feed.scrollTo({top:feed.scrollTop+target.getBoundingClientRect().top-feed.getBoundingClientRect().top,behavior:"auto"});
  });
 }
 async function saveSession(status,finished=false){if(!supabase||!state.sessionId)return false;if(state.saveDone&&status==="completed")return false;const payload={experiment_status:status,ad_video_id:state.adVideoId,mandatory_exposure_met:state.mandatoryReached,survey_answers:state.answers,started_at:state.startedAt,finished_at:finished?state.finishedAt:null};const rpc=IS_TEST_MODE?"save_test_experiment_session":"save_experiment_session";const {data,error}=await supabase.rpc(rpc,{p_session_id:state.sessionId,p_payload:payload});if(error){console.error(error);return false}if(status==="completed")state.saveDone=true;return data!==false}
