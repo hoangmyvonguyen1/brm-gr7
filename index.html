@@ -252,13 +252,16 @@ function setupFeed(){
   // Trackpad/mouse wheel: one navigation per wheel burst, regardless of how
   // many high-frequency delta events the device emits.
   feed.addEventListener("wheel",e=>{
-   if(Math.abs(e.deltaY)<=Math.abs(e.deltaX))return;
+   // Normalize line/page wheel units; trackpads normally report pixel units.
+   const scale=e.deltaMode===1?16:e.deltaMode===2?Math.max(1,feed.clientHeight):1;
+   const deltaY=e.deltaY*scale,deltaX=e.deltaX*scale;
+   if(Math.abs(deltaY)<=Math.abs(deltaX))return;
    e.preventDefault();
-   // Trackpads often emit many sub-pixel/small wheel deltas. Accumulate them
-   // instead of discarding each event, then navigate once the gesture is clear.
+   // Accumulate tiny trackpad deltas. A low threshold makes short, gentle
+   // swipes register while the gesture lock still limits each burst to one card.
    if(!wheelGestureActive){
-    wheelDeltaAccumulator+=e.deltaY;
-    if(Math.abs(wheelDeltaAccumulator)>=6){
+    wheelDeltaAccumulator+=deltaY;
+    if(Math.abs(wheelDeltaAccumulator)>=2){
      const direction=wheelDeltaAccumulator>0?1:-1;
      wheelGestureActive=true;
      wheelDeltaAccumulator=0;
@@ -266,8 +269,7 @@ function setupFeed(){
      else queuedWheelDirection=direction;
     }
    }
-   // Restart the quiet timer even for small deltas so a completed gesture
-   // can release cleanly; momentum sign reversals never change its direction.
+   // Keep the lock through momentum; a quiet gap starts the next gesture.
    if(wheelQuietTimer!==null)clearTimeout(wheelQuietTimer);
    wheelQuietTimer=setTimeout(releaseWheelGesture,500);
   },{passive:false});
