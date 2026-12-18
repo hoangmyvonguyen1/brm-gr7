@@ -16,7 +16,7 @@ input[type=text]{width:100%;padding:14px;border-radius:10px;border:1px solid #41
 .scale{display:flex;justify-content:space-between;gap:6px}.scale label{font-size:12px;color:#ddd;display:grid;justify-items:center;gap:6px;flex:1}.scale-anchors{display:flex;justify-content:space-between;gap:12px;margin:8px 0 6px;font-size:12px;color:var(--muted)}.scale-anchors span{max-width:48%}.scale-anchors span:last-child{text-align:right}
 .feed-screen{padding:0!important;overflow:hidden!important;position:relative;display:none}.feed-screen.active{display:block;min-height:0}.feed-screen.active>.feed-topline{position:absolute;top:0;left:0;right:0;height:42px;z-index:10}.feed-screen.active>.feed{position:absolute;top:42px;left:0;right:0;bottom:0;width:100%;height:auto;min-height:0;flex:none}
 .feed-topline{height:42px;min-height:42px;flex:0 0 42px;position:relative;z-index:5;display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-weight:800;border-bottom:1px solid #222;background:#111;isolation:isolate}.sound-toggle{background:#292929;color:#fff;border:1px solid #555;border-radius:20px;padding:5px 11px;font-size:12px;font-weight:700}
-.feed{min-height:0;overflow:hidden;position:absolute;display:block;overscroll-behavior:contain;touch-action:none;scroll-snap-type:none;scroll-behavior:auto;scrollbar-width:none}.feed::-webkit-scrollbar{display:none}
+.feed{min-height:0;overflow-x:hidden;overflow-y:auto;position:absolute;display:block;overscroll-behavior:contain;touch-action:none;scroll-snap-type:none;scroll-behavior:auto;scrollbar-width:none}.feed::-webkit-scrollbar{display:none}
 .feed-track{display:block;width:100%;will-change:auto;transform:none!important;transition:none!important}
 .feed-card{display:flex;flex:none;width:100%;height:var(--feed-card-height,100%);min-height:var(--feed-card-height,100%);scroll-snap-align:start;scroll-snap-stop:always;position:relative;display:flex;align-items:center;justify-content:center;text-align:center;padding:28px;overflow:hidden;background:radial-gradient(circle at 55% 35%,#714c8d 0,#302342 38%,#101010 78%)}
 @media(prefers-reduced-motion:reduce){.feed{scroll-behavior:auto}.feed-card.is-active{animation:none}}
@@ -216,7 +216,7 @@ function setupFeed(){
   if(index>adIndex&&!state.adWasLeft){
    state.adWasLeft=true;$("adVideo").pause();stopSampler();log("ad_swiped_away");
   }
-  animateFeedTo(feed.scrollTop+cards[index].getBoundingClientRect().top-feed.getBoundingClientRect().top,205);
+  animateFeedTo(index*Math.max(1,feed.clientHeight),205);
   return true;
  }
  feed.scrollTop=0;
@@ -240,8 +240,8 @@ function setupFeed(){
    if(wheelQuietTimer!==null){clearTimeout(wheelQuietTimer);wheelQuietTimer=null}
   }
   function nearestCardIndex(){
-   const feedTop=feed.getBoundingClientRect().top;
-   return cards.reduce((best,card,i)=>Math.abs(card.getBoundingClientRect().top-feedTop)<Math.abs(cards[best].getBoundingClientRect().top-feedTop)?i:best,0);
+   const pageHeight=Math.max(1,feed.clientHeight);
+   return Math.max(0,Math.min(cards.length-1,Math.round(feed.scrollTop/pageHeight)));
   }
   function finishScroll(){
    const next=nearestCardIndex();
