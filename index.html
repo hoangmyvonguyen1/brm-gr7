@@ -193,6 +193,13 @@ function setupFeed(){
      feed.scrollTop=targetTop;
      feedAnimationFrame=null;
      finishScroll();
+     // If a distinct wheel gesture began during this slide, execute its
+     // single queued step now rather than dropping it and leaving the feed stuck.
+     if(queuedWheelDirection!==0){
+      const direction=queuedWheelDirection;
+      queuedWheelDirection=0;
+      goTo(currentIndex+direction);
+     }
     }
    };
    feedAnimationFrame=requestAnimationFrame(step);
@@ -226,7 +233,7 @@ function setupFeed(){
   video.addEventListener("error",()=>{console.error("Organic video failed to load:",card.dataset.id,video.currentSrc,video.error);log("organic_video_error",{videoId:card.dataset.id,code:video.error?.code||null})});
  });
  // Keep touch scrolling native. Treat each wheel/trackpad burst as one clip step.
-  let settleTimer=null,wheelGestureActive=false,wheelQuietTimer=null;
+  let settleTimer=null,wheelGestureActive=false,wheelQuietTimer=null,queuedWheelDirection=0;
   function releaseWheelGesture(){
    wheelGestureActive=false;
    if(wheelQuietTimer!==null){clearTimeout(wheelQuietTimer);wheelQuietTimer=null}
@@ -251,10 +258,9 @@ function setupFeed(){
    // additional one-card advances from the same physical trackpad gesture.
    if(!wheelGestureActive){
     wheelGestureActive=true;
-    if(feedAnimationFrame===null){
-     const direction=e.deltaY>0?1:-1;
-     goTo(currentIndex+direction);
-    }
+    const direction=e.deltaY>0?1:-1;
+    if(feedAnimationFrame===null)goTo(currentIndex+direction);
+    else queuedWheelDirection=direction;
    }
    // Keep the lock until the wheel stream has genuinely gone quiet.
    // No maximum timeout: momentum must never unlock itself mid-gesture.
