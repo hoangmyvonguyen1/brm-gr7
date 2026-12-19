@@ -16,9 +16,9 @@ input[type=text]{width:100%;padding:14px;border-radius:10px;border:1px solid #41
 .scale{display:flex;justify-content:space-between;gap:6px}.scale label{font-size:12px;color:#ddd;display:grid;justify-items:center;gap:6px;flex:1}.scale-anchors{display:flex;justify-content:space-between;gap:12px;margin:8px 0 6px;font-size:12px;color:var(--muted)}.scale-anchors span{max-width:48%}.scale-anchors span:last-child{text-align:right}
 .feed-screen{padding:0!important;overflow:hidden!important;flex-direction:column}.feed-screen.active{display:flex}
 .feed-topline{height:42px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-weight:800;border-bottom:1px solid #222}.sound-toggle{background:#292929;color:#fff;border:1px solid #555;border-radius:20px;padding:5px 11px;font-size:12px;font-weight:700}
-.feed{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;position:relative;display:flex;flex-direction:column;overscroll-behavior:contain;touch-action:pan-y;scroll-snap-type:y mandatory;scroll-behavior:smooth;scrollbar-width:none;-webkit-overflow-scrolling:touch}.feed::-webkit-scrollbar{display:none}
-.feed-track{display:contents;width:100%;will-change:auto;transform:none!important;transition:none!important}
-.feed-card{flex:0 0 100%;width:100%;height:100%;min-height:100%;scroll-snap-align:start;scroll-snap-stop:always;position:relative;display:flex;align-items:center;justify-content:center;text-align:center;padding:28px;overflow:hidden;background:radial-gradient(circle at 55% 35%,#714c8d 0,#302342 38%,#101010 78%)}
+.feed{flex:1;min-height:0;overflow:hidden;position:relative;overscroll-behavior:contain;touch-action:pan-y}
+.feed-track{height:100%;width:100%;display:flex;flex-direction:column;will-change:transform;transform:translate3d(0,0,0);transition:transform .56s cubic-bezier(.22,.75,.25,1)}
+.feed-card{flex:0 0 100%;width:100%;height:100%;min-height:100%;position:relative;display:flex;align-items:center;justify-content:center;text-align:center;padding:28px;overflow:hidden;background:radial-gradient(circle at 55% 35%,#714c8d 0,#302342 38%,#101010 78%)}
 @media(prefers-reduced-motion:reduce){.feed{scroll-behavior:auto}.feed-card.is-active{animation:none}}
 .feed-card.organic:nth-child(odd){background:radial-gradient(circle at 40% 30%,#6b5736 0,#30271e 42%,#101010 82%)}
 .feed-card.organic:nth-child(even){background:radial-gradient(circle at 60% 30%,#315e65 0,#1b3038 42%,#101010 82%)}
@@ -160,139 +160,88 @@ function pinFeedToAd(){const feed=$("feed"),card=$("adCard");programmaticScroll=
 function silenceFeedForSurvey(){audioEnabled=false;document.querySelectorAll("#feed video").forEach(v=>{v.pause();v.muted=true}) ;$("soundToggle").textContent="Âm thanh: TẮT 🔇";$("soundToggle").setAttribute("aria-pressed","false")}
 function checkFeedCompletion(){if(feedDone||!state.mandatoryReached||!state.adWasLeft)return;const last=$("organic-5");const box=last.getBoundingClientRect(),feedBox=$("feed").getBoundingClientRect();if(box.top<feedBox.bottom&&box.bottom>feedBox.top){feedDone=true;if(observer)observer.disconnect();silenceFeedForSurvey();stopSampler();show("surveyTransition","HOÀN THÀNH THÍ NGHIỆM");log("experiment_feed_completed")}}
 function setupFeed(){
- const feed=$("feed"),cards=[...document.querySelectorAll(".feed-card")];
- let currentIndex=0,scrollFallback=null;
+ const feed=$("feed"),track=$("feedTrack"),cards=[...document.querySelectorAll(".feed-card")];
+ let currentIndex=0,lastWheelStep=0,wheelAccum=0,touchStartY=null,animating=false;
  const adIndex=cards.findIndex(c=>c.id==="adCard");
- function goTo(index){
-  index=Math.max(0,Math.min(cards.length-1,index));
-  if(!state.mandatoryReached&&index>adIndex)index=adIndex;
-  if(index===currentIndex)return false;
-  currentIndex=index;
-  // Warm the next two cards while the current one is visible.
-  // This gives large organic clips time to buffer before the next swipe.
+ function warmUpcoming(index){
   [1,2].forEach(offset=>{
    const upcoming=cards[index+offset]?.querySelector("video");
    if(upcoming&&upcoming.preload!=="auto"){upcoming.preload="auto";if(upcoming.readyState===0)upcoming.load()}
   });
+ }
+ function goTo(index){
+  index=Math.max(0,Math.min(cards.length-1,index));
+  if(!state.mandatoryReached&&index>adIndex)index=adIndex;
+  if(index===currentIndex||animating)return;
+  currentIndex=index;animating=true;
+  warmUpcoming(index);
   const activeVideo=cards[index].querySelector("video");
   if(activeVideo&&activeVideo.readyState===0){activeVideo.preload="auto";activeVideo.load()}
+  track.style.transform="translate3d(0,"+(-index*feed.clientHeight)+"px,0)";
+  cards.forEach((c,i)=>c.classList.toggle("is-active",i===index));
   if(index>adIndex&&!state.adWasLeft){
    state.adWasLeft=true;$("adVideo").pause();stopSampler();log("ad_swiped_away");
   }
-  feed.scrollTo({top:cards[index].offsetTop,behavior:"smooth"});
-  return true;
+  setTimeout(()=>{animating=false;if(index===cards.length-1)checkFeedCompletion()},590);
  }
- feed.scrollTop=0;
- // Prime the first clip and its successor before the participant starts swiping.
- // Keep the remaining clips metadata-only until they approach the viewport.
- [cards[0],cards[1]].forEach(card=>{
-  const video=card?.querySelector("video");
-  if(video){video.preload="auto";if(video.readyState===0)video.load()}
- });
+ track.style.transition="none";
+ track.style.transform="translate3d(0,0,0)";
  cards.forEach((c,i)=>c.classList.toggle("is-active",i===0));
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{track.style.transition="transform .56s cubic-bezier(.22,.75,.25,1)"}));
  cards.forEach(card=>{
   const video=card.querySelector("video");
-  if(!video)return;
-  video.addEventListener("error",()=>{console.error("Organic video failed to load:",card.dataset.id,video.currentSrc,video.error);log("organic_video_error",{videoId:card.dataset.id,code:video.error?.code||null})});
+  if(video)video.addEventListener("error",()=>{console.error("Feed video failed to load:",card.dataset.id,video.currentSrc,video.error);log("feed_video_error",{videoId:card.dataset.id,code:video.error?.code||null})});
  });
- // Keep touch scrolling native, but turn each desktop wheel/trackpad gesture
- // into one deliberate page step. The lock is released only after snapping settles.
- let settleTimer=null,inputLocked=false,wheelGestureActive=false,wheelUnlockTimer=null,wheelDeltaAccumulator=0;
- // Trackpad gestures often arrive as many small, diagonal wheel events.
- // Accumulate vertical intent and reset promptly after the physical gesture ends.
- const WHEEL_IDLE_MS=220,WHEEL_STEP_THRESHOLD=18;
-
- function nearestCardIndex(){
-  return cards.reduce((best,card,i)=>Math.abs(card.offsetTop-feed.scrollTop)<Math.abs(cards[best].offsetTop-feed.scrollTop)?i:best,0);
- }
- function finishScroll(){
-  const next=nearestCardIndex();
-  currentIndex=next;
-  cards.forEach((c,i)=>c.classList.toggle("is-active",i===next));
-  inputLocked=false;
-  // Native touch scrolling bypasses goTo(), so record leaving the ad here too.
-  if(next>adIndex&&!state.adWasLeft){
-   state.adWasLeft=true;
-   $("adVideo").pause();
-   stopSampler();
-   log("ad_swiped_away");
-  }
-  // Explicitly request and start the newly settled organic clip. Do not rely
-  // only on IntersectionObserver timing after a native mobile swipe.
-  if(next!==adIndex){
-   const video=cards[next]?.querySelector("video");
-   if(video){
-    video.preload="auto";
-    if(video.readyState===0)video.load();
-    video.muted=!audioEnabled;
-    video.play().catch(error=>console.warn("Organic video play failed:",cards[next]?.dataset.id,error));
-   }
-  }
-  if(next===cards.length-1)checkFeedCompletion();
- }
- function stepOnce(direction){
-  if(inputLocked)return;
-  inputLocked=true;
-  if(!goTo(currentIndex+direction)){inputLocked=false;return}
- }
+ warmUpcoming(0);
  feed.addEventListener("wheel",e=>{
-  // Ignore predominantly horizontal gestures, but allow diagonal trackpad swipes.
-  if(Math.abs(e.deltaY)<1||Math.abs(e.deltaY)<Math.abs(e.deltaX)*0.8)return;
+  if(Math.abs(e.deltaY)<1)return;
   e.preventDefault();
-  if(wheelUnlockTimer!==null)clearTimeout(wheelUnlockTimer);
-  wheelUnlockTimer=setTimeout(()=>{
-   wheelGestureActive=false;
-   wheelDeltaAccumulator=0;
-   wheelUnlockTimer=null;
-  },WHEEL_IDLE_MS);
-  if(wheelGestureActive)return;
-  wheelDeltaAccumulator+=e.deltaY;
-  if(Math.abs(wheelDeltaAccumulator)<WHEEL_STEP_THRESHOLD)return;
-  const direction=wheelDeltaAccumulator>0?1:-1;
-  wheelDeltaAccumulator=0;
-  wheelGestureActive=true;
-  stepOnce(direction);
+  wheelAccum+=e.deltaY;
+  const now=Date.now();
+  if(Math.abs(wheelAccum)<28||now-lastWheelStep<650)return;
+  const direction=Math.sign(wheelAccum);
+  wheelAccum=0;lastWheelStep=now;
+  goTo(currentIndex+direction);
  },{passive:false});
- feed.addEventListener("scroll",()=>{
-  // Native mobile touch scrolling must obey the same ad gate as desktop wheel input.
-  // If a swipe tries to pass the ad before 10 seconds of real playback, pin to the ad.
-  if(!state.mandatoryReached){
-   const adTop=cards[adIndex].offsetTop;
-   if(feed.scrollTop>adTop+8)feed.scrollTo({top:adTop,behavior:"auto"});
-  }
-  const next=nearestCardIndex();
-  cards.forEach((c,i)=>c.classList.toggle("is-active",i===next));
-  if(settleTimer!==null)clearTimeout(settleTimer);
-  settleTimer=setTimeout(finishScroll,280);
-  if(scrollFallback!==null)clearTimeout(scrollFallback);
-  scrollFallback=setTimeout(()=>{scrollFallback=null;if(nearestCardIndex()===cards.length-1)checkFeedCompletion()},500);
+ feed.addEventListener("touchstart",e=>{touchStartY=e.touches[0]?.clientY??null},{passive:true});
+ feed.addEventListener("touchend",e=>{
+  if(touchStartY===null)return;
+  const dy=touchStartY-e.changedTouches[0].clientY;touchStartY=null;
+  if(Math.abs(dy)>35)goTo(currentIndex+Math.sign(dy));
  },{passive:true});
- feed.addEventListener("scrollend",finishScroll,{passive:true});
  feed.addEventListener("keydown",e=>{
   if(e.key==="ArrowDown"||e.key==="PageDown"){e.preventDefault();goTo(currentIndex+1)}
   else if(e.key==="ArrowUp"||e.key==="PageUp"){e.preventDefault();goTo(currentIndex-1)}
  });
  observer=new IntersectionObserver(entries=>{
   const feedRect=feed.getBoundingClientRect();let active=null,activeRatio=0;
-  cards.forEach(card=>{const r=card.getBoundingClientRect(),visibleH=Math.max(0,Math.min(r.bottom,feedRect.bottom)-Math.max(r.top,feedRect.top)),ratio=visibleH/Math.max(1,r.height);if(ratio>activeRatio){activeRatio=ratio;active=card}});
   cards.forEach(card=>{
-   const isCurrent=card===active&&activeRatio>=.6;const v=card.querySelector("video");if(!v)return;
+   const r=card.getBoundingClientRect();
+   const visibleH=Math.max(0,Math.min(r.bottom,feedRect.bottom)-Math.max(r.top,feedRect.top));
+   const ratio=visibleH/Math.max(1,r.height);
+   if(ratio>activeRatio){activeRatio=ratio;active=card}
+  });
+  cards.forEach(card=>{
+   const isCurrent=card===active&&activeRatio>=.6;
+   const v=card.querySelector("video");if(!v)return;
    const isActive=isCurrent&&document.visibilityState==="visible";
    if(!isActive){v.pause();v.muted=true;return}
-   const activeIndex=cards.indexOf(card);
-   // Keep two upcoming cards warming in the background, especially across the ad.
-   [1,2].forEach(offset=>{
-    const upcoming=cards[activeIndex+offset]?.querySelector("video");
-    if(upcoming&&upcoming.preload!=="auto"){upcoming.preload="auto";if(upcoming.readyState===0)upcoming.load()}
-   });
-   v.muted=!audioEnabled;if(v.readyState===0)v.load();
-   if(card.id==="adCard"){if(!adEntered)startAd();if(!state.mandatoryReached&&v.paused)v.play().catch(()=>{})}
-   else{v.play().catch(()=>{});if(card.id==="organic-5")checkFeedCompletion()}
+   v.muted=!audioEnabled;
+   if(v.readyState===0){v.preload="auto";v.load()}
+   if(card.id==="adCard"){
+    if(!adEntered)startAd();
+    if(!state.mandatoryReached&&v.paused)v.play().catch(()=>{});
+   }else{
+    v.play().catch(()=>{});
+    if(card.id==="organic-5")checkFeedCompletion();
+   }
   });
  },{root:feed,threshold:[0,.6,1]});
  cards.forEach(c=>observer.observe(c));
  window.addEventListener("resize",()=>{
-  const target=cards[currentIndex];if(target)feed.scrollTo({top:target.offsetTop,behavior:"auto"});
+  track.style.transition="none";
+  track.style.transform="translate3d(0,"+(-currentIndex*feed.clientHeight)+"px,0)";
+  requestAnimationFrame(()=>{track.style.transition="transform .56s cubic-bezier(.22,.75,.25,1)"});
  });
 }
 async function saveSession(status,finished=false){if(!supabase||!state.sessionId)return false;if(state.saveDone&&status==="completed")return false;const payload={experiment_status:status,ad_video_id:state.adVideoId,mandatory_exposure_met:state.mandatoryReached,survey_answers:state.answers,started_at:state.startedAt,finished_at:finished?state.finishedAt:null};const rpc=IS_TEST_MODE?"save_test_experiment_session":"save_experiment_session";const {data,error}=await supabase.rpc(rpc,{p_session_id:state.sessionId,p_payload:payload});if(error){console.error(error);return false}if(status==="completed")state.saveDone=true;return data!==false}
