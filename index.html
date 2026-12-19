@@ -197,7 +197,11 @@ function setupFeed(){
  });
  // Keep touch scrolling native, but turn each desktop wheel/trackpad gesture
  // into one deliberate page step. The lock is released only after snapping settles.
- let settleTimer=null,inputLocked=false,wheelGestureActive=false,wheelUnlockTimer=null;
+ let settleTimer=null,inputLocked=false,wheelGestureActive=false,wheelUnlockTimer=null,wheelDeltaAccumulator=0;
+ // Trackpad gestures often arrive as many small, diagonal wheel events.
+ // Accumulate vertical intent and reset promptly after the physical gesture ends.
+ const WHEEL_IDLE_MS=220,WHEEL_STEP_THRESHOLD=18;
+
  function nearestCardIndex(){
   return cards.reduce((best,card,i)=>Math.abs(card.offsetTop-feed.scrollTop)<Math.abs(cards[best].offsetTop-feed.scrollTop)?i:best,0);
  }
@@ -232,13 +236,22 @@ function setupFeed(){
   if(!goTo(currentIndex+direction)){inputLocked=false;return}
  }
  feed.addEventListener("wheel",e=>{
-  if(Math.abs(e.deltaY)<=Math.abs(e.deltaX))return;
+  // Ignore predominantly horizontal gestures, but allow diagonal trackpad swipes.
+  if(Math.abs(e.deltaY)<1||Math.abs(e.deltaY)<Math.abs(e.deltaX)*0.8)return;
   e.preventDefault();
   if(wheelUnlockTimer!==null)clearTimeout(wheelUnlockTimer);
-  wheelUnlockTimer=setTimeout(()=>{wheelGestureActive=false;wheelUnlockTimer=null},650);
+  wheelUnlockTimer=setTimeout(()=>{
+   wheelGestureActive=false;
+   wheelDeltaAccumulator=0;
+   wheelUnlockTimer=null;
+  },WHEEL_IDLE_MS);
   if(wheelGestureActive)return;
+  wheelDeltaAccumulator+=e.deltaY;
+  if(Math.abs(wheelDeltaAccumulator)<WHEEL_STEP_THRESHOLD)return;
+  const direction=wheelDeltaAccumulator>0?1:-1;
+  wheelDeltaAccumulator=0;
   wheelGestureActive=true;
-  stepOnce(e.deltaY>0?1:-1);
+  stepOnce(direction);
  },{passive:false});
  feed.addEventListener("scroll",()=>{
   // Native mobile touch scrolling must obey the same ad gate as desktop wheel input.
