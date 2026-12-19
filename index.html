@@ -161,7 +161,7 @@ function silenceFeedForSurvey(){audioEnabled=false;document.querySelectorAll("#f
 function checkFeedCompletion(){if(feedDone||!state.mandatoryReached||!state.adWasLeft)return;const last=$("organic-5");const box=last.getBoundingClientRect(),feedBox=$("feed").getBoundingClientRect();if(box.top<feedBox.bottom&&box.bottom>feedBox.top){feedDone=true;if(observer)observer.disconnect();silenceFeedForSurvey();stopSampler();show("surveyTransition","HOÀN THÀNH THÍ NGHIỆM");log("experiment_feed_completed")}}
 function setupFeed(){
  const feed=$("feed"),track=$("feedTrack"),cards=[...document.querySelectorAll(".feed-card")];
- let currentIndex=0,lastWheelStep=0,wheelAccum=0,touchStartY=null,animating=false;
+ let currentIndex=0,wheelAccum=0,wheelIdleTimer=null,wheelGestureActive=false,touchStartY=null,animating=false;
  const adIndex=cards.findIndex(c=>c.id==="adCard");
  function warmUpcoming(index){
   [1,2].forEach(offset=>{
@@ -194,13 +194,22 @@ function setupFeed(){
  });
  warmUpcoming(0);
  feed.addEventListener("wheel",e=>{
-  if(Math.abs(e.deltaY)<1)return;
+  if(Math.abs(e.deltaY)<1||Math.abs(e.deltaY)<Math.abs(e.deltaX)*0.8)return;
   e.preventDefault();
+  if(wheelIdleTimer!==null)clearTimeout(wheelIdleTimer);
+  // Trackpad inertia can last longer than a fixed cooldown. Keep one lock
+  // for the entire physical gesture and release only after wheel events stop.
+  wheelIdleTimer=setTimeout(()=>{
+   wheelGestureActive=false;
+   wheelAccum=0;
+   wheelIdleTimer=null;
+  },240);
+  if(wheelGestureActive)return;
   wheelAccum+=e.deltaY;
-  const now=Date.now();
-  if(Math.abs(wheelAccum)<28||now-lastWheelStep<650)return;
+  if(Math.abs(wheelAccum)<28)return;
   const direction=Math.sign(wheelAccum);
-  wheelAccum=0;lastWheelStep=now;
+  wheelAccum=0;
+  wheelGestureActive=true;
   goTo(currentIndex+direction);
  },{passive:false});
  feed.addEventListener("touchstart",e=>{touchStartY=e.touches[0]?.clientY??null},{passive:true});
