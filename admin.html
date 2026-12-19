@@ -29,7 +29,7 @@ const $=id=>document.getElementById(id);let environment="production",summary=nul
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 const ANSWER_CODES=["D1","D2","D3","D4","D5","IG1","IG2","IG3_R","CC1","CC2","CC3","CC4","CC5","CC6_R","HED1","HED2","HED3","HED4","HED5","UTI1","UTI2","UTI3","UTI4","UTI5","VV1","VV2","VV3"];
 function csv(rows){
- const cols=["ID","Gap","Appeal",...ANSWER_CODES];
+ const cols=["ID","Gap","Appeal","AD_TVD","AD_VVD",...ANSWER_CODES];
  const quote=v=>'"'+String(v??"").replaceAll('"','""')+'"';
  const answerValue=(answers,code,index)=>{
   if(Array.isArray(answers))return answers[index]??"";
@@ -44,7 +44,7 @@ function csv(rows){
   const group=String(r.group??"");
   const gap=group==="G1"||group==="G3"?0:group==="G2"||group==="G4"?1:"";
   const appeal=group==="G1"||group==="G2"?0:group==="G3"||group==="G4"?1:"";
-  return [r.participant_id,gap,appeal,...ANSWER_CODES.map((code,i)=>answerValue(answers,code,i))].map(quote).join(",");
+  return [r.participant_id,gap,appeal,r.ad_total_view_duration,r.ad_voluntary_view_duration,...ANSWER_CODES.map((code,i)=>answerValue(answers,code,i))].map(quote).join(",");
  })].join("\r\n");
 }
 async function load(){
@@ -57,7 +57,7 @@ async function load(){
  $("progress").style.width=Math.min(100,p/260*100)+'%';$("progressText").textContent='Tiến độ mẫu chính thức: '+p+'/260 ('+(p/260*100).toFixed(1)+'%). Chỉ tính phiên completed có đủ exposure và câu trả lời được lưu.';
  $("groupTables").innerHTML=['Dữ liệu chính thức','Dữ liệu test'].map((title,i)=>{const arr=i?test:prod;const target=i?null:65;return '<h3>'+title+'</h3><table><thead><tr><th>Nhóm</th><th>Mục tiêu</th><th>Đã phân</th><th>Đang làm</th><th>Hoàn thành hợp lệ</th><th>Còn thiếu</th><th>Tiến độ</th></tr></thead><tbody>'+arr.map(x=>{const done=Number(x.completed||0),missing=target===null?'—':Math.max(0,target-done),pct=target===null?0:Math.min(100,done/target*100);return '<tr><td>'+esc(x.group)+'</td><td>'+(target===null?'—':target)+'</td><td>'+Number(x.assigned||0)+'</td><td>'+Number(x.in_progress||0)+'</td><td><strong>'+done+'</strong></td><td><strong>'+(missing)+'</strong></td><td>'+(target===null?'—':pct.toFixed(1)+'%')+'<div class="bar"><i style="width:'+pct+'%"></i></div></td></tr>'}).join('')+'</tbody></table>'+(i?'<p class="muted">Dữ liệu test được theo dõi riêng, không tính vào mục tiêu 260 người.</p>':'<p class="muted">Mỗi nhóm cần 65 câu trả lời hoàn thành hợp lệ (tổng 260 người). “Còn thiếu” được tính theo số hoàn thành hợp lệ, không tính người mới được phân nhóm hoặc đang làm.</p>')}).join('');
  $("listLabel").textContent=(environment==="test"?"Test":"Chính thức")+" · "+records.length+" phiên";
- $("rows").innerHTML='<table><thead><tr><th>Mã ẩn danh</th><th>Nhóm</th><th>Trạng thái</th><th>Đủ 10 giây</th><th>Hoàn tất lúc</th></tr></thead><tbody>'+records.map(r=>'<tr><td>'+esc(r.participant_id)+'</td><td>'+esc(r.group)+'</td><td>'+esc(r.status)+'</td><td>'+(r.exposure_met?'Có':'Chưa')+'</td><td>'+esc(r.finished_at?new Date(r.finished_at).toLocaleString('vi-VN'):'—')+'</td></tr>').join('')+'</tbody></table>';
+ $("rows").innerHTML='<table><thead><tr><th>Mã ẩn danh</th><th>Nhóm</th><th>Trạng thái</th><th>Đủ 10 giây</th><th>Tổng xem quảng cáo (giây)</th><th>Xem tự nguyện (giây)</th><th>Hoàn tất lúc</th></tr></thead><tbody>'+records.map(r=>'<tr><td>'+esc(r.participant_id)+'</td><td>'+esc(r.group)+'</td><td>'+esc(r.status)+'</td><td>'+(r.exposure_met?'Có':'Chưa')+'</td><td>'+esc(r.ad_total_view_duration??'—')+'</td><td>'+esc(r.ad_voluntary_view_duration??'—')+'</td><td>'+esc(r.finished_at?new Date(r.finished_at).toLocaleString('vi-VN'):'—')+'</td></tr>').join('')+'</tbody></table>';
 }
 async function authChanged(session){if(!session){$("dashboard").classList.add("hidden");$("login").classList.remove("hidden");return}
  $("login").classList.add("hidden");$("dashboard").classList.remove("hidden");$("who").textContent=session.user.email;
