@@ -202,6 +202,24 @@ function setupFeed(){
   currentIndex=next;
   cards.forEach((c,i)=>c.classList.toggle("is-active",i===next));
   inputLocked=false;
+  // Native touch scrolling bypasses goTo(), so record leaving the ad here too.
+  if(next>adIndex&&!state.adWasLeft){
+   state.adWasLeft=true;
+   $("adVideo").pause();
+   stopSampler();
+   log("ad_swiped_away");
+  }
+  // Explicitly request and start the newly settled organic clip. Do not rely
+  // only on IntersectionObserver timing after a native mobile swipe.
+  if(next!==adIndex){
+   const video=cards[next]?.querySelector("video");
+   if(video){
+    video.preload="auto";
+    if(video.readyState===0)video.load();
+    video.muted=!audioEnabled;
+    video.play().catch(error=>console.warn("Organic video play failed:",cards[next]?.dataset.id,error));
+   }
+  }
   if(next===cards.length-1)checkFeedCompletion();
  }
  function stepOnce(direction){
