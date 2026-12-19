@@ -251,7 +251,8 @@ function setupFeed(){
    if(v.readyState===0){v.preload="auto";v.load()}
    if(card.id==="adCard"){
     if(!adEntered)startAd();
-    if(!state.mandatoryReached&&v.paused)v.play().catch(()=>{});
+    // Resume the ad whenever it becomes the active card, including after the mandatory 10-second gate.
+    if(v.paused)v.play().catch(()=>{});
    }else{
     v.play().catch(()=>{});
     if(card.id==="organic-5")checkFeedCompletion();
