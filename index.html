@@ -219,6 +219,12 @@ function setupFeed(){
   stepOnce(e.deltaY>0?1:-1);
  },{passive:false});
  feed.addEventListener("scroll",()=>{
+  // Native mobile touch scrolling must obey the same ad gate as desktop wheel input.
+  // If a swipe tries to pass the ad before 10 seconds of real playback, pin to the ad.
+  if(!state.mandatoryReached){
+   const adTop=cards[adIndex].offsetTop;
+   if(feed.scrollTop>adTop+8)feed.scrollTo({top:adTop,behavior:"auto"});
+  }
   const next=nearestCardIndex();
   cards.forEach((c,i)=>c.classList.toggle("is-active",i===next));
   if(settleTimer!==null)clearTimeout(settleTimer);
