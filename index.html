@@ -168,8 +168,12 @@ function setupFeed(){
   if(!state.mandatoryReached&&index>adIndex)index=adIndex;
   if(index===currentIndex)return false;
   currentIndex=index;
-  const nextVideo=cards[index+1]?.querySelector("video");
-  if(nextVideo&&nextVideo.readyState===0){nextVideo.preload="auto";nextVideo.load()}
+  // Warm the next two cards while the current one is visible.
+  // This gives large organic clips time to buffer before the next swipe.
+  [1,2].forEach(offset=>{
+   const upcoming=cards[index+offset]?.querySelector("video");
+   if(upcoming&&upcoming.preload!=="auto"){upcoming.preload="auto";if(upcoming.readyState===0)upcoming.load()}
+  });
   const activeVideo=cards[index].querySelector("video");
   if(activeVideo&&activeVideo.readyState===0){activeVideo.preload="auto";activeVideo.load()}
   if(index>adIndex&&!state.adWasLeft){
@@ -262,8 +266,12 @@ function setupFeed(){
    const isCurrent=card===active&&activeRatio>=.6;const v=card.querySelector("video");if(!v)return;
    const isActive=isCurrent&&document.visibilityState==="visible";
    if(!isActive){v.pause();v.muted=true;return}
-   const activeIndex=cards.indexOf(card),upcoming=cards[activeIndex+1]?.querySelector("video");
-   if(upcoming&&upcoming.preload!=="auto"){upcoming.preload="auto";if(upcoming.readyState===0)upcoming.load()}
+   const activeIndex=cards.indexOf(card);
+   // Keep two upcoming cards warming in the background, especially across the ad.
+   [1,2].forEach(offset=>{
+    const upcoming=cards[activeIndex+offset]?.querySelector("video");
+    if(upcoming&&upcoming.preload!=="auto"){upcoming.preload="auto";if(upcoming.readyState===0)upcoming.load()}
+   });
    v.muted=!audioEnabled;if(v.readyState===0)v.load();
    if(card.id==="adCard"){if(!adEntered)startAd();if(!state.mandatoryReached&&v.paused)v.play().catch(()=>{})}
    else{v.play().catch(()=>{});if(card.id==="organic-5")checkFeedCompletion()}
