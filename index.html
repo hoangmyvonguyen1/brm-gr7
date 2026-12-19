@@ -191,23 +191,38 @@ function setupFeed(){
   if(!video)return;
   video.addEventListener("error",()=>{console.error("Organic video failed to load:",card.dataset.id,video.currentSrc,video.error);log("organic_video_error",{videoId:card.dataset.id,code:video.error?.code||null})});
  });
- // Native vertical scrolling handles touch, trackpad, and mouse wheel consistently.
-  // CSS scroll-snap-stop:always keeps the feed aligned one clip at a time.
-  let settleTimer=null;
-  function nearestCardIndex(){
-   return cards.reduce((best,card,i)=>Math.abs(card.offsetTop-feed.scrollTop)<Math.abs(cards[best].offsetTop-feed.scrollTop)?i:best,0);
-  }
-  function finishScroll(){
-   const next=nearestCardIndex();
-   currentIndex=next;
-   cards.forEach((c,i)=>c.classList.toggle("is-active",i===next));
-   if(next===cards.length-1)checkFeedCompletion();
-  }
-  feed.addEventListener("scroll",()=>{
+ // Keep touch scrolling native, but turn each desktop wheel/trackpad gesture
+ // into one deliberate page step. The lock is released only after snapping settles.
+ let settleTimer=null,inputLocked=false,wheelGestureActive=false,wheelUnlockTimer=null;
+ function nearestCardIndex(){
+  return cards.reduce((best,card,i)=>Math.abs(card.offsetTop-feed.scrollTop)<Math.abs(cards[best].offsetTop-feed.scrollTop)?i:best,0);
+ }
+ function finishScroll(){
+  const next=nearestCardIndex();
+  currentIndex=next;
+  cards.forEach((c,i)=>c.classList.toggle("is-active",i===next));
+  inputLocked=false;
+  if(next===cards.length-1)checkFeedCompletion();
+ }
+ function stepOnce(direction){
+  if(inputLocked)return;
+  inputLocked=true;
+  if(!goTo(currentIndex+direction)){inputLocked=false;return}
+ }
+ feed.addEventListener("wheel",e=>{
+  if(Math.abs(e.deltaY)<=Math.abs(e.deltaX))return;
+  e.preventDefault();
+  if(wheelUnlockTimer!==null)clearTimeout(wheelUnlockTimer);
+  wheelUnlockTimer=setTimeout(()=>{wheelGestureActive=false;wheelUnlockTimer=null},650);
+  if(wheelGestureActive)return;
+  wheelGestureActive=true;
+  stepOnce(e.deltaY>0?1:-1);
+ },{passive:false});
+ feed.addEventListener("scroll",()=>{
   const next=nearestCardIndex();
   cards.forEach((c,i)=>c.classList.toggle("is-active",i===next));
   if(settleTimer!==null)clearTimeout(settleTimer);
-  settleTimer=setTimeout(finishScroll,350);
+  settleTimer=setTimeout(finishScroll,280);
   if(scrollFallback!==null)clearTimeout(scrollFallback);
   scrollFallback=setTimeout(()=>{scrollFallback=null;if(nearestCardIndex()===cards.length-1)checkFeedCompletion()},500);
  },{passive:true});
