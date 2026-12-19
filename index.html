@@ -10,7 +10,7 @@ button,input{font:inherit}button{cursor:pointer;border:0;border-radius:12px;padd
 .brand{font-weight:900}.brand span{color:var(--accent)}.step{font-size:12px;color:var(--muted)}
 .screen{display:none;flex:1;min-height:0;padding:24px 20px 28px;overflow:auto}.screen.active{display:block}
 h1{font-size:29px;line-height:1.12;margin:12px 0}h2{font-size:22px;margin:8px 0 14px}p{color:#c7c7c7}
-.small{font-size:12px;color:var(--muted)}.primary{background:var(--accent);color:#fff;width:100%;margin-top:16px}.secondary{background:#292929;color:#fff;width:100%;margin-top:10px}
+.small{font-size:12px;color:var(--muted)}.semantic-instruction{white-space:pre-line}.primary{background:var(--accent);color:#fff;width:100%;margin-top:16px}.secondary{background:#292929;color:#fff;width:100%;margin-top:10px}
 input[type=text]{width:100%;padding:14px;border-radius:10px;border:1px solid #414141;background:#1a1a1a;color:#fff;margin-top:8px}
 .question{background:#1b1b1b;padding:14px;border-radius:13px;margin:12px 0}.question label{display:block;margin-bottom:10px;font-weight:650}
 .scale{display:flex;justify-content:space-between;gap:6px}.scale label{font-size:12px;color:#ddd;display:grid;justify-items:center;gap:6px;flex:1}.scale-anchors{display:flex;justify-content:space-between;gap:12px;margin:8px 0 6px;font-size:12px;color:var(--muted)}.scale-anchors span{max-width:48%}.scale-anchors span:last-child{text-align:right}
@@ -130,7 +130,7 @@ function renderItems(){
  let index=0;
  surveySections.forEach(section=>{
   const heading=document.createElement("h3");heading.textContent=section.title;$("items").appendChild(heading);
-  if(section.instruction){const p=document.createElement("p");p.className="small";p.textContent=section.instruction;$("items").appendChild(p)}
+  if(section.instruction){const p=document.createElement("p");p.className="small";if(section.type==="semantic")p.classList.add("semantic-instruction");p.textContent=section.instruction;$("items").appendChild(p)}
   const renderQuestion=(prompt,left=null,right=null)=>{
    const w=document.createElement("div");w.className="question";
    const l=document.createElement("label");l.textContent=(index+1)+". "+prompt;w.appendChild(l);
