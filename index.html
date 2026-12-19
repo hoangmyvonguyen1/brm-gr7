@@ -161,7 +161,7 @@ function silenceFeedForSurvey(){audioEnabled=false;document.querySelectorAll("#f
 function checkFeedCompletion(){if(feedDone||!state.mandatoryReached||!state.adWasLeft)return;const last=$("organic-5");const box=last.getBoundingClientRect(),feedBox=$("feed").getBoundingClientRect();if(box.top<feedBox.bottom&&box.bottom>feedBox.top){feedDone=true;if(observer)observer.disconnect();silenceFeedForSurvey();stopSampler();show("surveyTransition","HOÀN THÀNH THÍ NGHIỆM");log("experiment_feed_completed")}}
 function setupFeed(){
  const feed=$("feed"),track=$("feedTrack"),cards=[...document.querySelectorAll(".feed-card")];
- let currentIndex=0,wheelAccum=0,wheelIdleTimer=null,wheelGestureActive=false,touchStartY=null,animating=false;
+ let currentIndex=0,wheelAccum=0,wheelIdleTimer=null,wheelGestureActive=false,touchStartY=null,animating=false,pendingDirection=0;
  const adIndex=cards.findIndex(c=>c.id==="adCard");
  function warmUpcoming(index){
   [1,2].forEach(offset=>{
@@ -172,7 +172,8 @@ function setupFeed(){
  function goTo(index){
   index=Math.max(0,Math.min(cards.length-1,index));
   if(!state.mandatoryReached&&index>adIndex)index=adIndex;
-  if(index===currentIndex||animating)return;
+  if(index===currentIndex)return;
+  if(animating){pendingDirection=Math.sign(index-currentIndex);return;}
   currentIndex=index;animating=true;
   warmUpcoming(index);
   const activeVideo=cards[index].querySelector("video");
@@ -182,7 +183,16 @@ function setupFeed(){
   if(index>adIndex&&!state.adWasLeft){
    state.adWasLeft=true;$("adVideo").pause();stopSampler();log("ad_swiped_away");
   }
-  setTimeout(()=>{animating=false;if(index===cards.length-1)checkFeedCompletion()},590);
+  setTimeout(()=>{
+   animating=false;
+   if(index===cards.length-1)checkFeedCompletion();
+   // Preserve one deliberate swipe made while the previous clip is animating.
+   if(pendingDirection!==0){
+    const direction=pendingDirection;
+    pendingDirection=0;
+    goTo(currentIndex+direction);
+   }
+  },590);
  }
  track.style.transition="none";
  track.style.transform="translate3d(0,0,0)";
