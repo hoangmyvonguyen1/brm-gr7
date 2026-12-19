@@ -203,10 +203,12 @@ function setupFeed(){
    wheelGestureActive=false;
    wheelAccum=0;
    wheelIdleTimer=null;
-  },240);
+  },420);
   if(wheelGestureActive)return;
   wheelAccum+=e.deltaY;
-  if(Math.abs(wheelAccum)<28)return;
+  // Trackpads may emit many tiny deltas; use a lower threshold so a
+  // normal gesture is not discarded before it reaches one full step.
+  if(Math.abs(wheelAccum)<8)return;
   const direction=Math.sign(wheelAccum);
   wheelAccum=0;
   wheelGestureActive=true;
