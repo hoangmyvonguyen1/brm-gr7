@@ -241,7 +241,7 @@ function setupFeed(){
  feed.addEventListener("touchend",e=>{
   if(touchStartY===null)return;
   const dy=touchStartY-e.changedTouches[0].clientY;touchStartY=null;
-  if(Math.abs(dy)>35)goTo(currentIndex-Math.sign(dy));
+  if(Math.abs(dy)>35)goTo(currentIndex+Math.sign(dy));
  },{passive:true});
  feed.addEventListener("keydown",e=>{
   if(e.key==="ArrowDown"||e.key==="PageDown"){e.preventDefault();goTo(currentIndex+1)}
