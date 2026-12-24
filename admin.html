@@ -28,7 +28,10 @@ const sb=createClient(SUPABASE_URL,KEY);
 const $=id=>document.getElementById(id);let environment="production",summary=null,records=[],validOnly=false;
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 const ANSWER_CODES=["D1","D2","D3","D4","D5","IG1","IG2","IG3_R","CC1","CC2","CC3","CC4","CC5","CC6_R","HED1","HED2","HED3","HED4","HED5","UTI1","UTI2","UTI3","UTI4","UTI5","VV1","VV2","VV3"];
-function normalizedAnswers(r){let a=r.answers??r.survey_answers??[];if(typeof a==="string"){try{a=JSON.parse(a)}catch{a=[]}}if(!Array.isArray(a)&&a&&typeof a==="object")a=a.survey_answers??a.answers??a;return a}\nfunction isValidRecord(r){const a=normalizedAnswers(r);return r.status==="completed"&&r.exposure_met===true&&Array.isArray(a)&&a.length===27&&a.every(v=>v!==null&&v!==undefined&&String(v).trim()!=="")}\nfunction visibleRecords(){return validOnly?records.filter(isValidRecord):records}\nfunction csv(rows){
+function normalizedAnswers(r){let a=r.answers??r.survey_answers??[];if(typeof a==="string"){try{a=JSON.parse(a)}catch{a=[]}}if(!Array.isArray(a)&&a&&typeof a==="object")a=a.survey_answers??a.answers??a;return a}
+function isValidRecord(r){const a=normalizedAnswers(r);return r.status==="completed"&&r.exposure_met===true&&Array.isArray(a)&&a.length===27&&a.every(v=>v!==null&&v!==undefined&&String(v).trim()!=="")}
+function visibleRecords(){return validOnly?records.filter(isValidRecord):records}
+function csv(rows){
  const cols=["ID","Gap","Appeal","AD_TVD","AD_VVD",...ANSWER_CODES];
  const quote=v=>'"'+String(v??"").replaceAll('"','""')+'"';
  const answerValue=(answers,code,index)=>{
